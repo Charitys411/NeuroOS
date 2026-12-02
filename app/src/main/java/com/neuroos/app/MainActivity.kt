@@ -79,6 +79,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -114,11 +122,36 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
+    // Incremented whenever the device Home button is pressed while NeuroOS is the launcher.
+    private val homePresses = mutableIntStateOf(0)
+    // Tester code delivered by a tapped `neuroos://redeem?code=...` link.
+    private val pendingTesterCode = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        captureTesterLink(intent)
         setContent {
-            NeuroOsPrototypeApp()
+            NeuroOsPrototypeApp(
+                homeSignal = homePresses.intValue,
+                incomingTesterCode = pendingTesterCode.value,
+                onTesterCodeHandled = { pendingTesterCode.value = null }
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasCategory(android.content.Intent.CATEGORY_HOME)) {
+            homePresses.intValue++
+        }
+        captureTesterLink(intent)
+    }
+
+    private fun captureTesterLink(intent: android.content.Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "neuroos" && data.host == "redeem") {
+            pendingTesterCode.value = data.getQueryParameter("code")
         }
     }
 }
@@ -146,7 +179,11 @@ private enum class AppView(val label: String, val key: String, val adultIcon: In
 }
 
 @Composable
-fun NeuroOsPrototypeApp() {
+fun NeuroOsPrototypeApp(
+    homeSignal: Int = 0,
+    incomingTesterCode: String? = null,
+    onTesterCodeHandled: () -> Unit = {}
+) {
     val context = LocalContext.current
     val storage = remember { NeuroStorage(context) }
     val sensoryController = remember { SensoryController(context) }
@@ -159,25 +196,54 @@ fun NeuroOsPrototypeApp() {
         }
     }
     val billingPremium by billingManager.isPremium.collectAsState()
-    var profile by remember { mutableStateOf(storage.loadProfile()) }
-    
-    // Sync billing state to profile
-    LaunchedEffect(billingPremium) {
-        if (billingPremium != profile.isPremium) {
-            profile = profile.copy(isPremium = billingPremium)
+
+    // Registered testers: a signed code gives free Premium until its expiry date (see TesterAccess).
+    var testerPass by remember { mutableStateOf(TesterAccess.parse(storage.loadTesterCode().orEmpty())) }
+    val testerActive = TesterAccess.isActive(testerPass)
+
+    // Premium sources, in order: pilot build (everyone), registered tester (until expiry),
+    // purchase confirmed by Google Play (last confirmed answer is kept while Play is unreachable).
+    fun premiumNow(): Boolean =
+        BuildConfig.PILOT_MODE || TesterAccess.isActive(testerPass) ||
+            (billingPremium ?: storage.loadBillingPremium())
+
+    var profile by remember { mutableStateOf(storage.loadProfile().copy(isPremium = premiumNow())) }
+
+    LaunchedEffect(billingPremium, testerActive) {
+        billingPremium?.let { storage.saveBillingPremium(it) }
+        val premium = premiumNow()
+        if (premium != profile.isPremium) {
+            profile = profile.copy(isPremium = premium)
             storage.saveProfile(profile)
         }
+    }
+
+    /** Returns a short message for the user describing the result. */
+    fun redeemTesterCode(input: String): String {
+        val pass = TesterAccess.parse(input) ?: return "That code isn't valid. Please check it and try again."
+        if (!TesterAccess.isActive(pass)) return "That tester code expired on ${pass.expiresOn}."
+        storage.saveTesterCode(pass.code)
+        testerPass = pass
+        return "Tester access active until ${pass.expiresOn}. Thank you for testing NeuroOS!"
+    }
+
+    // Code arriving from a tapped tester link.
+    LaunchedEffect(incomingTesterCode) {
+        val code = incomingTesterCode ?: return@LaunchedEffect
+        android.widget.Toast.makeText(context, redeemTesterCode(code), android.widget.Toast.LENGTH_LONG).show()
+        onTesterCodeHandled()
+    }
+
+    val testerStatus = testerPass?.let { pass ->
+        if (TesterAccess.isActive(pass)) "Registered tester (${pass.testerId}) • Premium free until ${pass.expiresOn}"
+        else "Tester access ended ${pass.expiresOn}"
     }
     var view by remember { mutableStateOf(AppView.Home) }
     var selectedTaskId by remember { mutableStateOf(NeuroRepository.tasks.first().id) }
     val selectedTask = NeuroRepository.tasks.first { it.id == selectedTaskId }
     var session by remember { mutableStateOf(createFocusSession(selectedTask)) }
-    var energyLogs by remember { mutableStateOf(
-        listOf(
-            EnergyEntry(3), EnergyEntry(5), EnergyEntry(4), 
-            EnergyEntry(2), EnergyEntry(4), EnergyEntry(5)
-        )
-    ) }
+    // Real check-ins saved on this device (the chart shows placeholders until the first one).
+    var energyLogs by remember { mutableStateOf(storage.loadEnergyLogs()) }
 
     fun updateProfile(nextProfile: NeuroProfile) {
         profile = nextProfile
@@ -233,7 +299,7 @@ fun NeuroOsPrototypeApp() {
     }
 
     fun logEnergy(level: Int) {
-        val nextLogs = energyLogs + EnergyEntry(level)
+        val nextLogs = (energyLogs + EnergyEntry(level)).takeLast(500)
         energyLogs = nextLogs
         storage.saveEnergyLogs(nextLogs)
     }
@@ -271,6 +337,23 @@ fun NeuroOsPrototypeApp() {
 
     var showPaywall by remember { mutableStateOf(false) }
 
+    // Device Home button: always return to the NeuroOS home screen.
+    LaunchedEffect(homeSignal) {
+        if (homeSignal > 0) {
+            showPaywall = false
+            view = AppView.Home
+        }
+    }
+
+    // Back: close the paywall, or return to Home. On Home itself Back is consumed so the
+    // launcher never exits or flickers when a child presses it repeatedly.
+    BackHandler {
+        when {
+            showPaywall -> showPaywall = false
+            view != AppView.Home -> view = AppView.Home
+        }
+    }
+
     MaterialTheme(colorScheme = colorSchemeFor(profile, isSystemInDarkTheme())) {
         Box(
             modifier = Modifier
@@ -280,19 +363,25 @@ fun NeuroOsPrototypeApp() {
         ) {
             if (showPaywall) {
                 PaywallScreen(
-                    onSubscribeMonthly = { 
-                        updateProfile(profile.copy(isPremium = true))
+                    // Premium is granted only when Google Play confirms the purchase
+                    // (BillingManager -> billingPremium -> LaunchedEffect above).
+                    onSubscribeMonthly = {
                         billingManager.launchPurchaseFlow(context as Activity, isLifetime = false)
                         showPaywall = false
                     },
-                    onBuyLifetime = { 
-                        updateProfile(profile.copy(isPremium = true))
+                    onBuyLifetime = {
                         billingManager.launchPurchaseFlow(context as Activity, isLifetime = true)
                         showPaywall = false
                     },
                     onRestore = {
-                        updateProfile(profile.copy(isPremium = true))
+                        billingManager.restorePurchases()
                         showPaywall = false
+                    },
+                    testerStatus = testerStatus,
+                    onRedeemTesterCode = { code ->
+                        redeemTesterCode(code).also {
+                            if (TesterAccess.isActive(testerPass)) showPaywall = false
+                        }
                     },
                     onClose = { showPaywall = false }
                 )
@@ -455,7 +544,12 @@ fun NeuroOsPrototypeApp() {
                                         }
                                     )
 
-                                    AppView.Profile -> ProfileScreen(profile = profile, onProfileChange = ::updateProfile)
+                                    AppView.Profile -> ProfileScreen(
+                                        profile = profile,
+                                        onProfileChange = ::updateProfile,
+                                        testerStatus = testerStatus,
+                                        onRedeemTesterCode = ::redeemTesterCode
+                                    )
                                     AppView.Reflection -> ReflectionScreen(
                                         session = session,
                                         onSave = {
@@ -1655,12 +1749,44 @@ private fun kidsColorScheme() = darkColorScheme(
 @Composable
 fun LauncherScreen(session: FocusSession, profile: NeuroProfile, onLaunchApp: (String) -> Unit) {
     val context = LocalContext.current
-    val allApps = remember { getInstalledApps(context) }
+    val storage = remember { NeuroStorage(context) }
+
+    // Refresh the app list whenever an app is installed, removed or updated.
+    var packageChangeCount by remember { mutableIntStateOf(0) }
+    DisposableEffect(context) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: android.content.Intent?) {
+                packageChangeCount++
+            }
+        }
+        val filter = android.content.IntentFilter().apply {
+            addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
+            addAction(android.content.Intent.ACTION_PACKAGE_REMOVED)
+            addAction(android.content.Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        androidx.core.content.ContextCompat.registerReceiver(
+            context, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+        )
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+
+    // Load apps off the main thread so opening the Apps screen never freezes the UI.
+    val allApps by produceState(initialValue = emptyList<AppInfo>(), packageChangeCount) {
+        value = withContext(Dispatchers.IO) {
+            getInstalledApps(context).filter { it.packageName != context.packageName }
+        }
+    }
     var searchQuery by remember { mutableStateOf("") }
     var showManageDialog by remember { mutableStateOf(false) }
-    var disabledPackages by remember { mutableStateOf(setOf<String>()) }
+    // Persisted so teacher/parent app restrictions survive restarts.
+    var disabledPackages by remember { mutableStateOf(storage.loadHiddenApps()) }
+    fun setHidden(packageName: String, hidden: Boolean) {
+        disabledPackages = if (hidden) disabledPackages + packageName else disabledPackages - packageName
+        storage.saveHiddenApps(disabledPackages)
+    }
     
-    val filteredApps = remember(searchQuery, session.status, profile.filterAppsInFocus, disabledPackages) {
+    val filteredApps = remember(allApps, searchQuery, session.status, profile.filterAppsInFocus, disabledPackages) {
         val baseList = if (profile.filterAppsInFocus && session.status == SessionStatus.Active) {
             allApps.filter { !isDistracting(it) }
         } else {
@@ -1674,7 +1800,7 @@ fun LauncherScreen(session: FocusSession, profile: NeuroProfile, onLaunchApp: (S
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1710,12 +1836,14 @@ fun LauncherScreen(session: FocusSession, profile: NeuroProfile, onLaunchApp: (S
             singleLine = true
         )
         
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
+        // Scrollable grid so every app is reachable, however many are installed.
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 88.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            filteredApps.forEach { app ->
+            items(filteredApps, key = { it.packageName }) { app ->
                 AppIconItem(app) {
                     onLaunchApp(app.packageName)
                     launchApp(context, app.packageName)
@@ -1742,14 +1870,15 @@ fun LauncherScreen(session: FocusSession, profile: NeuroProfile, onLaunchApp: (S
                                 val isHidden = disabledPackages.contains(app.packageName)
                                 Row(
                                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
-                                        disabledPackages = if (isHidden) disabledPackages - app.packageName else disabledPackages + app.packageName
+                                        setHidden(app.packageName, !isHidden)
                                     }.padding(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        val iconBitmap = remember(app.packageName) { app.icon.toBitmap().asImageBitmap() }
                                         Image(
-                                            bitmap = app.icon.toBitmap().asImageBitmap(),
+                                            bitmap = iconBitmap,
                                             contentDescription = null,
                                             modifier = Modifier.size(36.dp)
                                         )
@@ -1757,9 +1886,7 @@ fun LauncherScreen(session: FocusSession, profile: NeuroProfile, onLaunchApp: (S
                                     }
                                     Switch(
                                         checked = !isHidden,
-                                        onCheckedChange = { allowed ->
-                                            disabledPackages = if (allowed) disabledPackages - app.packageName else disabledPackages + app.packageName
-                                        }
+                                        onCheckedChange = { allowed -> setHidden(app.packageName, !allowed) }
                                     )
                                 }
                             }
@@ -1789,8 +1916,9 @@ fun AppIconItem(app: AppInfo, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        val iconBitmap = remember(app.packageName) { app.icon.toBitmap().asImageBitmap() }
         Image(
-            bitmap = app.icon.toBitmap().asImageBitmap(),
+            bitmap = iconBitmap,
             contentDescription = app.label.toString(),
             modifier = Modifier
                 .size(48.dp)
@@ -1947,11 +2075,13 @@ fun PaywallScreen(
     onSubscribeMonthly: () -> Unit, 
     onBuyLifetime: () -> Unit, 
     onRestore: () -> Unit = {}, 
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    testerStatus: String? = null,
+    onRedeemTesterCode: (String) -> String = { "" }
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -1999,6 +2129,9 @@ fun PaywallScreen(
             TextButton(onClick = onRestore) {
                 Text("Already a premium member? Restore", style = MaterialTheme.typography.labelSmall)
             }
+
+            Spacer(Modifier.height(16.dp))
+            TesterCodeCard(testerStatus = testerStatus, onRedeem = onRedeemTesterCode)
         }
 
         IconButton(
@@ -2006,6 +2139,38 @@ fun PaywallScreen(
             modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
         ) {
             Text("✕", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** Lets registered testers (schools, ABA programs, families) enter their free-Premium code. */
+@Composable
+fun TesterCodeCard(testerStatus: String?, onRedeem: (String) -> String) {
+    var code by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf<String?>(null) }
+    OutlinedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Tester access", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                testerStatus ?: "Signed up to test NeuroOS? Paste your tester code (or tap the link in your email).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = code,
+                onValueChange = { code = it; message = null },
+                placeholder = { Text("NEURO1…", fontSize = 14.sp) },
+                modifier = Modifier.fillMaxWidth().testTag("tester_code_field"),
+                shape = RoundedCornerShape(12.dp),
+                singleLine = true
+            )
+            Button(
+                onClick = { message = onRedeem(code); if (message?.startsWith("Tester access active") == true) code = "" },
+                enabled = code.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            ) { Text("Redeem tester code", fontWeight = FontWeight.Bold) }
+            message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
         }
     }
 }
@@ -2131,6 +2296,20 @@ private fun GuardianCallScreen(onClose: () -> Unit, isPremium: Boolean, onGoPrem
     val cameraController = remember { LifecycleCameraController(context) }
     var isScreenSharing by remember { mutableStateOf(false) }
 
+    // Runtime camera permission (required since Android 6; without it the self-view stays black).
+    var hasCameraPermission by remember {
+        mutableStateOf(
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> hasCameraPermission = granted }
+    LaunchedEffect(Unit) {
+        if (!hasCameraPermission) cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+    }
+
     val projectionManager = remember { context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager }
     val screenCaptureLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -2179,6 +2358,18 @@ private fun GuardianCallScreen(onClose: () -> Unit, isPremium: Boolean, onGoPrem
                 ) {
                     Icon(Icons.Default.ScreenShare, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
                     Text("Sharing", color = Color.White, fontSize = 10.sp)
+                }
+            } else if (!hasCameraPermission) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable { cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA) }
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("📷", fontSize = 28.sp)
+                    Text("Tap to turn on camera", color = Color.White, fontSize = 11.sp, textAlign = TextAlign.Center)
                 }
             } else {
                 AndroidView(
@@ -3094,7 +3285,12 @@ private fun PaletteDot(hex: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProfileScreen(profile: NeuroProfile, onProfileChange: (NeuroProfile) -> Unit) {
+private fun ProfileScreen(
+    profile: NeuroProfile,
+    onProfileChange: (NeuroProfile) -> Unit,
+    testerStatus: String? = null,
+    onRedeemTesterCode: (String) -> String = { "" }
+) {
     val options = listOf(
         "task-initiation" to "Task initiation",
         "time-awareness" to "Time awareness",
@@ -3103,6 +3299,8 @@ private fun ProfileScreen(profile: NeuroProfile, onProfileChange: (NeuroProfile)
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+        TesterCodeCard(testerStatus = testerStatus, onRedeem = onRedeemTesterCode)
+
         SectionTitle("App Mode")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppThemeMode.entries.forEach { mode ->

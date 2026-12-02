@@ -11,10 +11,14 @@ android {
         applicationId = "com.neuroos.app"
         minSdk = 27
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // PILOT MODE: unlocks all Premium features for school / ABA pilot testers without
+        // Google Play billing. Set to "false" before the public paid release.
+        buildConfigField("boolean", "PILOT_MODE", "true")
         externalNativeBuild {
             cmake {
                 cppFlags += ""
@@ -35,6 +39,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {

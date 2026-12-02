@@ -11,3 +11,5 @@ captures/
 *.aab
 docs/tour.mp4
 !docs/*.apk
+# Tester-code PRIVATE signing key must never be committed (normally lives in ~/.neuroos/)
+*.pk8

@@ -9,7 +9,7 @@ class NeuroCoreTest {
     fun defaultProfileKeepsCalmAiEnabled() {
         val profile = NeuroProfile()
 
-        assertEquals("college", profile.studentSegment)
+        assertEquals("adaptive", profile.studentSegment)
         assertTrue(profile.calmAiEnabled)
         assertEquals(VisualProfiles.calm, profile.sensoryProfile)
     }

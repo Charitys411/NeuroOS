@@ -14,7 +14,13 @@ class NeuroStorage(context: Context) {
         val themeModeStr = prefs.getString("themeMode", AppThemeMode.Default.name) ?: AppThemeMode.Default.name
         val themeMode = try { AppThemeMode.valueOf(themeModeStr) } catch(e: Exception) { AppThemeMode.Default }
 
+        val defaults = NeuroProfile()
         return NeuroProfile(
+            studentSegment = prefs.getString("studentSegment", defaults.studentSegment) ?: defaults.studentSegment,
+            readingSupport = prefs.getString("readingSupport", defaults.readingSupport) ?: defaults.readingSupport,
+            calmAiEnabled = prefs.getBoolean("calmAiEnabled", defaults.calmAiEnabled),
+            literacySupportActive = prefs.getBoolean("literacySupportActive", defaults.literacySupportActive),
+            audioSupportId = prefs.getString("audioSupportId", defaults.audioSupportId) ?: defaults.audioSupportId,
             focusNeeds = needs,
             sensoryProfile = visualProfile,
             timeSupportLevel = timeSupport,
@@ -39,6 +45,11 @@ class NeuroStorage(context: Context) {
 
     fun saveProfile(profile: NeuroProfile) {
         prefs.edit()
+            .putString("studentSegment", profile.studentSegment)
+            .putString("readingSupport", profile.readingSupport)
+            .putBoolean("calmAiEnabled", profile.calmAiEnabled)
+            .putBoolean("literacySupportActive", profile.literacySupportActive)
+            .putString("audioSupportId", profile.audioSupportId)
             .putString("visualProfileId", profile.sensoryProfile.id)
             .putStringSet("focusNeeds", profile.focusNeeds)
             .putString("timeSupportLevel", profile.timeSupportLevel)
@@ -65,8 +76,11 @@ class NeuroStorage(context: Context) {
         if (raw.isEmpty()) return emptyList()
         return raw.split(";").mapNotNull {
             val parts = it.split(",")
-            if (parts.size == 4) {
-                UsageLog(parts[0], parts[1].toInt(), parts[2].toInt(), parts[3].toInt())
+            val day = parts.getOrNull(1)?.toIntOrNull()
+            val hour = parts.getOrNull(2)?.toIntOrNull()
+            val count = parts.getOrNull(3)?.toIntOrNull()
+            if (parts.size == 4 && day != null && hour != null && count != null) {
+                UsageLog(parts[0], day, hour, count)
             } else null
         }
     }
@@ -97,14 +111,36 @@ class NeuroStorage(context: Context) {
         prefs.edit().putString("memoryNeeds", raw).apply()
     }
 
+    /** Signed tester code (see TesterAccess). Re-verified on every launch, never trusted blindly. */
+    fun loadTesterCode(): String? = prefs.getString("testerCode", null)
+
+    fun saveTesterCode(code: String?) {
+        prefs.edit().putString("testerCode", code).apply()
+    }
+
+    /** Last purchase status confirmed by Google Play; used while Play is unreachable. */
+    fun loadBillingPremium(): Boolean = prefs.getBoolean("billingPremium", false)
+
+    fun saveBillingPremium(premium: Boolean) {
+        prefs.edit().putBoolean("billingPremium", premium).apply()
+    }
+
+    /** Package names hidden from the launcher by a parent/teacher via "Add/Remove Apps". */
+    fun loadHiddenApps(): Set<String> =
+        prefs.getStringSet("hiddenApps", emptySet())?.toSet() ?: emptySet()
+
+    fun saveHiddenApps(packages: Set<String>) {
+        prefs.edit().putStringSet("hiddenApps", packages.toSet()).apply()
+    }
+
     fun loadEnergyLogs(): List<EnergyEntry> {
         val raw = prefs.getString("energyLogs", "") ?: ""
         if (raw.isEmpty()) return emptyList()
         return raw.split(";").mapNotNull {
             val parts = it.split(",")
-            if (parts.size == 2) {
-                EnergyEntry(parts[0].toInt(), parts[1].toLong())
-            } else null
+            val level = parts.getOrNull(0)?.toIntOrNull()
+            val timestamp = parts.getOrNull(1)?.toLongOrNull()
+            if (parts.size == 2 && level != null && timestamp != null) EnergyEntry(level, timestamp) else null
         }
     }
 

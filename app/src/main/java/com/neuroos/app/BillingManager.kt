@@ -13,7 +13,11 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
         .build()
 
-    private val _isPremium = MutableStateFlow(false)
+    /**
+     * null  = Google Play has not answered yet (offline, sideloaded APK, no Play Store).
+     * true/false = confirmed by Google Play. Callers must not revoke premium while this is null.
+     */
+    private val _isPremium = MutableStateFlow<Boolean?>(null)
     val isPremium = _isPremium.asStateFlow()
 
     init {
@@ -29,6 +33,11 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
             }
             override fun onBillingServiceDisconnected() {}
         })
+    }
+
+    /** Re-checks Google Play for existing purchases (used by "Restore purchases"). */
+    fun restorePurchases() {
+        if (billingClient.isReady) queryPurchases() else startConnection()
     }
 
     fun queryPurchases() {
@@ -63,6 +72,10 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
     }
 
     fun launchPurchaseFlow(activity: Activity, isLifetime: Boolean = false) {
+        if (!billingClient.isReady) {
+            startConnection()
+            return
+        }
         val productType = if (isLifetime) BillingClient.ProductType.INAPP else BillingClient.ProductType.SUBS
         val productId = if (isLifetime) NeuroProducts.PREMIUM_LIFETIME else NeuroProducts.PREMIUM_MONTHLY
 
