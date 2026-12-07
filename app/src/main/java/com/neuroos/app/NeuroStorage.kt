@@ -1,18 +1,21 @@
 package com.neuroos.app
 
 import android.content.Context
+import java.io.StringReader
+import java.io.StringWriter
+import java.util.Properties
 
-class NeuroStorage(context: Context) {
+class NeuroStorage(context: Context) : NeuroStoragePort {
     private val prefs = context.getSharedPreferences("neuroos_settings", Context.MODE_PRIVATE)
 
-    fun loadProfile(): NeuroProfile {
+    override fun loadProfile(): NeuroProfile {
         val visualProfile = VisualProfiles.find(prefs.getString("visualProfileId", VisualProfiles.calm.id) ?: VisualProfiles.calm.id)
         val needs = prefs.getStringSet("focusNeeds", setOf("task-initiation", "time-awareness"))
             ?: setOf("task-initiation", "time-awareness")
         val timeSupport = prefs.getString("timeSupportLevel", "guided") ?: "guided"
         val filterApps = prefs.getBoolean("filterAppsInFocus", true)
         val themeModeStr = prefs.getString("themeMode", AppThemeMode.Default.name) ?: AppThemeMode.Default.name
-        val themeMode = try { AppThemeMode.valueOf(themeModeStr) } catch(e: Exception) { AppThemeMode.Default }
+        val themeMode = try { AppThemeMode.valueOf(themeModeStr) } catch (_: Exception) { AppThemeMode.Default }
 
         val defaults = NeuroProfile()
         return NeuroProfile(
@@ -25,13 +28,13 @@ class NeuroStorage(context: Context) {
             sensoryProfile = visualProfile,
             timeSupportLevel = timeSupport,
             filterAppsInFocus = filterApps,
-            tokens = prefs.getInt("tokens", 0),
-            robuxBalance = prefs.getInt("robuxBalance", 0),
-            stickers = prefs.getStringSet("stickers", emptySet()) ?: emptySet(),
+            tokens = prefs.getInt("tokens", defaults.tokens),
+            robuxBalance = prefs.getInt("robuxBalance", defaults.robuxBalance),
+            stickers = prefs.getStringSet("stickers", defaults.stickers) ?: defaults.stickers,
             themeMode = themeMode,
             isPremium = prefs.getBoolean("isPremium", false),
-            usageLogs = loadUsageLogs(),
-            memoryNeeds = loadMemoryNeeds(),
+            usageLogs = NeuroCodec.decodeUsageLogs(prefs.getString("usageLogs", "") ?: ""),
+            memoryNeeds = NeuroCodec.decodeMemoryNeeds(prefs.getString("memoryNeeds", "") ?: ""),
             launcherThemeId = prefs.getString("launcherThemeId", FirstEditionThemes.campus.id)
                 ?: FirstEditionThemes.campus.id,
             purchasedThemeIds = prefs.getStringSet("purchasedThemeIds", FirstEditionThemes.all.filter { it.priceTokens == 0 }.map { it.id }.toSet())
@@ -43,7 +46,7 @@ class NeuroStorage(context: Context) {
         )
     }
 
-    fun saveProfile(profile: NeuroProfile) {
+    override fun saveProfile(profile: NeuroProfile) {
         prefs.edit()
             .putString("studentSegment", profile.studentSegment)
             .putString("readingSupport", profile.readingSupport)
@@ -65,87 +68,122 @@ class NeuroStorage(context: Context) {
             .putString("launcherIconScale", profile.launcherIconScale)
             .putBoolean("launcherReducedMotion", profile.launcherReducedMotion)
             .putBoolean("speechEnabled", profile.speechEnabled)
+            .putString("usageLogs", NeuroCodec.encodeUsageLogs(profile.usageLogs))
+            .putString("memoryNeeds", NeuroCodec.encodeMemoryNeeds(profile.memoryNeeds))
             .apply()
-        
-        saveUsageLogs(profile.usageLogs)
-        saveMemoryNeeds(profile.memoryNeeds)
-    }
-
-    private fun loadUsageLogs(): List<UsageLog> {
-        val raw = prefs.getString("usageLogs", "") ?: ""
-        if (raw.isEmpty()) return emptyList()
-        return raw.split(";").mapNotNull {
-            val parts = it.split(",")
-            val day = parts.getOrNull(1)?.toIntOrNull()
-            val hour = parts.getOrNull(2)?.toIntOrNull()
-            val count = parts.getOrNull(3)?.toIntOrNull()
-            if (parts.size == 4 && day != null && hour != null && count != null) {
-                UsageLog(parts[0], day, hour, count)
-            } else null
-        }
-    }
-
-    private fun saveUsageLogs(logs: List<UsageLog>) {
-        val raw = logs.joinToString(";") { "${it.packageName},${it.dayOfWeek},${it.hourOfDay},${it.count}" }
-        prefs.edit().putString("usageLogs", raw).apply()
-    }
-
-    private fun loadMemoryNeeds(): List<MemoryNeed> {
-        val raw = prefs.getString("memoryNeeds", "") ?: ""
-        if (raw.isEmpty()) return listOf(
-            MemoryNeed("mn1", "Budget Check", "💰", "Remind me to look at my money."),
-            MemoryNeed("mn2", "Calendar Sync", "📅", "Remind me of upcoming appointments."),
-            MemoryNeed("mn3", "Medication/Routine", "💊", "Help me remember daily health tasks."),
-            MemoryNeed("mn4", "Social Connection", "👋", "Remind me to check in with a friend.")
-        )
-        return raw.split(";").mapNotNull {
-            val parts = it.split("|")
-            if (parts.size == 5) {
-                MemoryNeed(parts[0], parts[1], parts[2], parts[3], parts[4].toBoolean())
-            } else null
-        }
-    }
-
-    private fun saveMemoryNeeds(needs: List<MemoryNeed>) {
-        val raw = needs.joinToString(";") { "${it.id}|${it.title}|${it.icon}|${it.description}|${it.enabled}" }
-        prefs.edit().putString("memoryNeeds", raw).apply()
     }
 
     /** Signed tester code (see TesterAccess). Re-verified on every launch, never trusted blindly. */
-    fun loadTesterCode(): String? = prefs.getString("testerCode", null)
+    override fun loadTesterCode(): String? = prefs.getString("testerCode", null)
 
-    fun saveTesterCode(code: String?) {
+    override fun saveTesterCode(code: String?) {
         prefs.edit().putString("testerCode", code).apply()
     }
 
     /** Last purchase status confirmed by Google Play; used while Play is unreachable. */
-    fun loadBillingPremium(): Boolean = prefs.getBoolean("billingPremium", false)
+    override fun loadBillingPremium(): Boolean = prefs.getBoolean("billingPremium", false)
 
-    fun saveBillingPremium(premium: Boolean) {
+    override fun saveBillingPremium(premium: Boolean) {
         prefs.edit().putBoolean("billingPremium", premium).apply()
     }
 
     /** Package names hidden from the launcher by a parent/teacher via "Add/Remove Apps". */
-    fun loadHiddenApps(): Set<String> =
+    override fun loadHiddenApps(): Set<String> =
         prefs.getStringSet("hiddenApps", emptySet())?.toSet() ?: emptySet()
 
-    fun saveHiddenApps(packages: Set<String>) {
+    override fun saveHiddenApps(packages: Set<String>) {
         prefs.edit().putStringSet("hiddenApps", packages.toSet()).apply()
     }
 
-    fun loadEnergyLogs(): List<EnergyEntry> {
-        val raw = prefs.getString("energyLogs", "") ?: ""
-        if (raw.isEmpty()) return emptyList()
-        return raw.split(";").mapNotNull {
-            val parts = it.split(",")
-            val level = parts.getOrNull(0)?.toIntOrNull()
-            val timestamp = parts.getOrNull(1)?.toLongOrNull()
-            if (parts.size == 2 && level != null && timestamp != null) EnergyEntry(level, timestamp) else null
-        }
+    override fun loadEnergyLogs(): List<EnergyEntry> =
+        NeuroCodec.decodeEnergyLogs(prefs.getString("energyLogs", "") ?: "")
+
+    override fun saveEnergyLogs(logs: List<EnergyEntry>) {
+        prefs.edit().putString("energyLogs", NeuroCodec.encodeEnergyLogs(logs)).apply()
     }
 
-    fun saveEnergyLogs(logs: List<EnergyEntry>) {
-        val raw = logs.joinToString(";") { "${it.level},${it.timestamp}" }
-        prefs.edit().putString("energyLogs", raw).apply()
+    override fun loadFocusShortcuts(): List<FocusShortcut> =
+        NeuroCodec.decodeShortcuts(prefs.getString("focusShortcuts", "") ?: "")
+
+    override fun saveFocusShortcuts(shortcuts: List<FocusShortcut>) {
+        prefs.edit().putString("focusShortcuts", NeuroCodec.encodeShortcuts(shortcuts)).apply()
+    }
+
+    override fun loadKidsLinkRequests(): List<KidsLinkRequest> =
+        NeuroCodec.decodeKidsLinkRequests(prefs.getString("kidsLinkRequests", "") ?: "")
+
+    override fun saveKidsLinkRequests(requests: List<KidsLinkRequest>) {
+        prefs.edit().putString("kidsLinkRequests", NeuroCodec.encodeKidsLinkRequests(requests)).apply()
+    }
+
+    override fun loadRewardTickets(): List<RewardFulfillmentTicket> =
+        NeuroCodec.decodeRewardTickets(prefs.getString("rewardTickets", "") ?: "")
+
+    override fun saveRewardTickets(tickets: List<RewardFulfillmentTicket>) {
+        prefs.edit().putString("rewardTickets", NeuroCodec.encodeRewardTickets(tickets)).apply()
+    }
+
+    override fun loadSharedSparkTokens(): Int? =
+        if (prefs.contains("sharedSparkTokens")) prefs.getInt("sharedSparkTokens", 450) else null
+
+    override fun saveSharedSparkTokens(tokens: Int) {
+        prefs.edit().putInt("sharedSparkTokens", tokens.coerceAtLeast(0)).apply()
+    }
+
+    override fun loadPickyAccess(): com.neuroos.app.planner.PickyPlannerAccess =
+        com.neuroos.app.planner.PickyPlannerCodec.decodeAccess(prefs.getString("pickyAccess", null))
+
+    override fun savePickyAccess(access: com.neuroos.app.planner.PickyPlannerAccess) {
+        prefs.edit().putString("pickyAccess", com.neuroos.app.planner.PickyPlannerCodec.encodeAccess(access)).apply()
+    }
+
+    override fun loadPickyStateRaw(): String = prefs.getString("pickyState", "") ?: ""
+
+    override fun savePickyStateRaw(raw: String) {
+        prefs.edit().putString("pickyState", raw).apply()
+    }
+
+    override fun exportBackupText(): String {
+        val profile = loadProfile()
+        val props = Properties().apply {
+            setProperty("studentSegment", profile.studentSegment)
+            setProperty("visualProfileId", profile.sensoryProfile.id)
+            setProperty("themeMode", profile.themeMode.name)
+            setProperty("tokens", profile.tokens.toString())
+            setProperty("stickers", profile.stickers.joinToString(","))
+            setProperty("launcherThemeId", profile.launcherThemeId)
+            setProperty("purchasedThemeIds", profile.purchasedThemeIds.joinToString(","))
+            setProperty("energyLogs", NeuroCodec.encodeEnergyLogs(loadEnergyLogs()))
+            setProperty("memoryNeeds", NeuroCodec.encodeMemoryNeeds(profile.memoryNeeds))
+            setProperty("pickyAccess", com.neuroos.app.planner.PickyPlannerCodec.encodeAccess(loadPickyAccess()))
+            setProperty("pickyState", loadPickyStateRaw())
+        }
+        return StringWriter().also { props.store(it, "NeuroOS Portable Backup") }.toString()
+    }
+
+    override fun importBackupText(raw: String): Boolean {
+        return try {
+            val props = Properties()
+            props.load(StringReader(raw))
+            if (props.isEmpty) return false
+            val current = loadProfile()
+            val next = current.copy(
+                studentSegment = props.getProperty("studentSegment", current.studentSegment),
+                sensoryProfile = VisualProfiles.find(props.getProperty("visualProfileId", current.sensoryProfile.id)),
+                themeMode = runCatching { AppThemeMode.valueOf(props.getProperty("themeMode", current.themeMode.name)) }.getOrDefault(current.themeMode),
+                tokens = props.getProperty("tokens")?.toIntOrNull() ?: current.tokens,
+                stickers = props.getProperty("stickers")?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: current.stickers,
+                launcherThemeId = props.getProperty("launcherThemeId", current.launcherThemeId),
+                purchasedThemeIds = props.getProperty("purchasedThemeIds")?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: current.purchasedThemeIds,
+                memoryNeeds = props.getProperty("memoryNeeds")?.let { NeuroCodec.decodeMemoryNeeds(it) } ?: current.memoryNeeds
+            )
+            saveProfile(next)
+            props.getProperty("energyLogs")?.let { saveEnergyLogs(NeuroCodec.decodeEnergyLogs(it)) }
+            props.getProperty("pickyAccess")?.let { savePickyAccess(com.neuroos.app.planner.PickyPlannerCodec.decodeAccess(it)) }
+            props.getProperty("pickyState")?.let { savePickyStateRaw(it) }
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 }

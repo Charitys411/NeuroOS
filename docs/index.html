@@ -3,236 +3,199 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NeuroOS Beta - Early Access</title>
+    <title>NeuroOS &amp; P.I.C.K.Y. Planner — Charity's 411 World of Different Thinking Apps</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body { background-color: #050811; color: #F4F7FF; font-family: 'Inter', system-ui, sans-serif; }
         .neon-border { border: 1px solid rgba(0, 229, 255, 0.3); }
-        .purple-border { border: 1px solid rgba(168, 85, 247, 0.3); }
-        .glass { background: rgba(11, 14, 26, 0.8); backdrop-filter: blur(12px); }
-        .btn-primary { background: linear-gradient(135deg, #00E5FF 0%, #00B8CC 100%); color: #050811; transition: all 0.3s ease; }
+        .purple-border { border: 1px solid rgba(168, 85, 247, 0.35); }
+        .sage-border { border: 1px solid rgba(122, 158, 126, 0.45); }
+        .glass { background: rgba(11, 14, 26, 0.82); backdrop-filter: blur(12px); }
+        .btn-primary { background: linear-gradient(135deg, #00E5FF 0%, #00B8CC 100%); color: #050811; transition: all 0.25s ease; }
         .btn-primary:hover { background: linear-gradient(135deg, #67F2FF 0%, #00E5FF 100%); transform: translateY(-2px); box-shadow: 0 0 25px rgba(0,229,255,0.5); }
+        .btn-sage { background: linear-gradient(135deg, #7A9E7E 0%, #5B8260 100%); color: #ffffff; transition: all 0.25s ease; }
+        .btn-sage:hover { transform: translateY(-2px); box-shadow: 0 0 24px rgba(122,158,126,0.45); }
     </style>
 </head>
 <body class="antialiased selection:bg-[#00E5FF] selection:text-[#050811]">
 
     <!-- Hero Section -->
     <section class="min-h-screen flex flex-col items-center justify-center px-6 text-center relative overflow-hidden py-16">
-        <div class="mb-8 p-5 glass rounded-3xl neon-border shadow-2xl">
+        <div class="mb-6 p-5 glass rounded-3xl neon-border shadow-2xl">
             <img src="logo.png" alt="NeuroOS Logo" class="w-28 h-28 object-contain">
         </div>
-        <h1 class="text-4xl md:text-6xl font-black mb-4 tracking-tight leading-tight">NeuroOS: <span class="text-[#00E5FF]">The Neurodivergent OS</span><br><span class="text-2xl md:text-4xl font-extrabold text-[#A855F7]">Made by us, for us.</span></h1>
-        <p class="text-lg md:text-2xl text-slate-300 max-w-3xl mb-10 font-light leading-relaxed">Reimagining smartphones for the neurodivergent community. Focused, energy-aware, and sensory-safe.</p>
+        <p class="text-xs uppercase tracking-[0.22em] text-[#7A9E7E] font-bold mb-3">
+            Charity's 411 World of Different Thinking Apps
+        </p>
+        <h1 class="text-4xl md:text-6xl font-black mb-4 tracking-tight leading-tight">
+            NeuroOS: <span class="text-[#00E5FF]">The Neurodivergent OS</span><br>
+            <span class="text-2xl md:text-4xl font-extrabold text-[#A855F7]">Made by us, for us.</span>
+        </h1>
+        <p class="text-lg md:text-2xl text-slate-300 max-w-3xl mb-10 font-light leading-relaxed">
+            Focused, energy-aware, sensory-safe — now with the all-in-one <strong>P.I.C.K.Y. Planner</strong>,
+            opt-in <strong>Smart Document &amp; PDF Intake</strong>, <strong>5 Calm Brain Spark Mini-Games</strong>,
+            and <strong>Parent-Approved Kids Safe Links</strong>. 100% offline &amp; privacy-first.
+        </p>
 
-        <!-- Hero Action Buttons with Clear Subtext Explanations -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-xl justify-center items-stretch text-left">
-            <div class="glass p-4 rounded-2xl neon-border flex flex-col justify-between">
-                <a href="neuroos-beta-v1.0.3.apk" class="btn-primary px-6 py-3.5 rounded-xl font-black text-base text-center shadow-[0_0_20px_rgba(0,229,255,0.3)] block">
-                    ⚡ Download Direct APK
+        <!-- Primary Action Cards: Web App, Google Play Beta, Windows/Android -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-4xl justify-center items-stretch text-left">
+            <div class="glass p-5 rounded-2xl sage-border flex flex-col justify-between">
+                <a href="./app/" class="btn-sage px-5 py-3.5 rounded-xl font-black text-base text-center block">
+                    🌐 Launch Live Web App
                 </a>
-                <p class="text-xs text-slate-400 mt-2 text-center">
-                    <strong>Instant Install:</strong> Downloads the <code>.apk</code> file directly to your phone. Fast, no Google login needed!
+                <p class="text-xs text-slate-400 mt-3 text-center">
+                    <strong>Instant Browser Access:</strong> Try NeuroOS + P.I.C.K.Y. Planner right in your browser — auto-updated on every release!
                 </p>
             </div>
 
-            <div class="glass p-4 rounded-2xl purple-border flex flex-col justify-between">
-                <a href="https://play.google.com/apps/testing/com.neuroos.app" target="_blank" rel="noopener noreferrer" class="bg-[#A855F7] hover:bg-[#B568F8] text-black px-6 py-3.5 rounded-xl font-black text-base text-center shadow-[0_0_20px_rgba(168,85,247,0.4)] transition block">
+            <div class="glass p-5 rounded-2xl purple-border flex flex-col justify-between">
+                <a href="https://play.google.com/apps/testing/com.neuroos.app" target="_blank" rel="noopener noreferrer" class="bg-[#A855F7] hover:bg-[#B568F8] text-black px-5 py-3.5 rounded-xl font-black text-base text-center shadow-[0_0_20px_rgba(168,85,247,0.4)] transition block">
                     ▶ Join Google Play Beta
                 </a>
-                <p class="text-xs text-slate-400 mt-2 text-center">
-                    <strong>Official Play Store:</strong> Opt-in via Google Play to get automatic background updates as we release them.
+                <p class="text-xs text-slate-400 mt-3 text-center">
+                    <strong>Official Android Beta:</strong> Opt-in on Google Play for automatic updates and Early Founder perks.
+                </p>
+            </div>
+
+            <div class="glass p-5 rounded-2xl neon-border flex flex-col justify-between">
+                <a href="#platforms" class="btn-primary px-5 py-3.5 rounded-xl font-black text-base text-center shadow-[0_0_20px_rgba(0,229,255,0.3)] block">
+                    💻 Windows &amp; Direct APK
+                </a>
+                <p class="text-xs text-slate-400 mt-3 text-center">
+                    <strong>Desktop &amp; Mobile:</strong> Offline Windows apps (NeuroOS + standalone P.I.C.K.Y. Planner) and direct Android installs.
                 </p>
             </div>
         </div>
-        <p class="mt-6 text-sm text-slate-400 font-mono">Latest Version: 1.0.3 (Build 4)</p>
+
+        <p id="version-badge" class="mt-6 text-sm text-slate-400 font-mono">
+            Latest Version: 1.0.4 (Build 5) • P.I.C.K.Y. Planner 1.0.0
+        </p>
     </section>
 
-    <!-- App Tour Video -->
-    <section class="py-20 px-6 bg-slate-900/20">
-        <div class="max-w-4xl mx-auto text-center">
-            <h2 class="text-3xl font-black mb-8 text-[#00E5FF]">Experience the Tour</h2>
-            <div class="aspect-video rounded-3xl overflow-hidden glass neon-border shadow-2xl">
-                <video controls class="w-full h-full object-cover" poster="logo.png">
-                    <source src="tour.mp4" type="video/mp4">
-                    Your browser does not support the video tag.
-                </video>
+    <!-- Core Pillars + Drop 4 Highlights -->
+    <section class="py-16 px-6 max-w-6xl mx-auto">
+        <h2 class="text-3xl font-black mb-10 text-center">Built for Real Brains &amp; Busy Families</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="glass p-7 rounded-3xl sage-border">
+                <div class="text-4xl mb-3">🌿</div>
+                <h3 class="text-xl font-bold mb-2 text-[#9BC4A0]">P.I.C.K.Y. Planner</h3>
+                <p class="text-slate-300 text-sm leading-relaxed">
+                    <em>Personalize It. Change It. Keep it You.</em> 2-page spiral notebook spreads, monthly themes,
+                    custom stickers &amp; ink, bills, and <strong>opt-in local Smart PDF/Document Intake</strong> that turns
+                    forms &amp; confirmations into tasks, contacts, and clickable links.
+                </p>
             </div>
-            <p class="mt-6 text-slate-400">See how NeuroOS adapts to your executive needs in real-time.</p>
+            <div class="glass p-7 rounded-3xl neon-border">
+                <div class="text-4xl mb-3">🛡️</div>
+                <h3 class="text-xl font-bold mb-2 text-[#00E5FF]">SensoryShield™ &amp; Focus Arcade</h3>
+                <p class="text-slate-300 text-sm leading-relaxed">
+                    One-tap sensory sanctuary (grayscale, soft dimming, calm voices) paired with TimeAnchor focus
+                    sessions and <strong>5 calm Brain Spark mini-games</strong> that earn unified Spark Tokens.
+                </p>
+            </div>
+            <div class="glass p-7 rounded-3xl purple-border">
+                <div class="text-4xl mb-3">🏝️</div>
+                <h3 class="text-xl font-bold mb-2 text-[#FFD700]">Kids Mode &amp; Parent Controls</h3>
+                <p class="text-slate-300 text-sm leading-relaxed">
+                    Child-safe islands locked behind a Parent Gate, <strong>Parent-Approved Safe Links</strong> with a 1-tap
+                    approval queue, and real <strong>Reward Fulfillment Tickets</strong> linked to earned tokens.
+                </p>
+            </div>
         </div>
     </section>
 
-    <!-- Core Pillars -->
-    <section class="py-20 px-6 max-w-6xl mx-auto">
-        <h2 class="text-3xl font-black mb-12 text-center">Core Pillars</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div class="glass p-8 rounded-3xl neon-border">
-                <div class="text-4xl mb-4">🛡️</div>
-                <h3 class="text-xl font-bold mb-2 text-[#00E5FF]">SensoryShield™</h3>
-                <p class="text-slate-300 text-sm leading-relaxed">One-tap emergency sanctuary using grayscale, soft lighting, and strict notification filtering to prevent meltdowns.</p>
+    <!-- Multi-Platform Download Section -->
+    <section id="platforms" class="py-16 px-6 max-w-5xl mx-auto">
+        <h2 class="text-3xl font-black mb-8 text-center">Available Everywhere — 100% Offline-First</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="glass p-6 rounded-3xl sage-border space-y-3">
+                <h3 class="text-lg font-bold text-[#9BC4A0]">🌐 Web Browser</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Runs directly in Chrome, Edge, Firefox, or Safari with local browser storage — zero account needed.
+                </p>
+                <a href="./app/" class="block text-center btn-sage font-bold py-2.5 rounded-xl text-sm">
+                    Open Web App →
+                </a>
             </div>
-            <div class="glass p-8 rounded-3xl purple-border">
-                <div class="text-4xl mb-4">🔋</div>
-                <h3 class="text-xl font-bold mb-2 text-[#A855F7]">Energy-Aware Planner</h3>
-                <p class="text-slate-300 text-sm leading-relaxed">Schedule your week based on your current mental battery cost instead of rigid hourly clocks.</p>
+            <div class="glass p-6 rounded-3xl purple-border space-y-3">
+                <h3 class="text-lg font-bold text-[#A855F7]">📱 Android (Play Store)</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Join our Google Play Closed Beta for automatic updates, SensoryShield system controls, and Kids Mode.
+                </p>
+                <a href="https://play.google.com/apps/testing/com.neuroos.app" target="_blank" rel="noopener noreferrer" class="block text-center bg-[#A855F7] text-black font-bold py-2.5 rounded-xl text-sm">
+                    Join Play Beta →
+                </a>
             </div>
-            <div class="glass p-8 rounded-3xl neon-border">
-                <div class="text-4xl mb-4">🏝️</div>
-                <h3 class="text-xl font-bold mb-2 text-[#FFD700]">Kids Adventure Mode</h3>
-                <p class="text-slate-300 text-sm leading-relaxed">An immersive, child-safe island environment protected by a Parent Gate that gamifies daily habits.</p>
+            <div class="glass p-6 rounded-3xl neon-border space-y-3">
+                <h3 class="text-lg font-bold text-[#00E5FF]">💻 Windows Desktop</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Full desktop NeuroOS &amp; standalone P.I.C.K.Y. Planner with offline neural voices and local PDF inbox watching.
+                </p>
+                <a href="https://github.com/Charitys411/NeuroOS" target="_blank" rel="noopener noreferrer" class="block text-center btn-primary font-bold py-2.5 rounded-xl text-sm">
+                    View Releases &amp; Repo →
+                </a>
             </div>
         </div>
     </section>
 
     <!-- Founder's Mission -->
-    <section class="py-20 px-6 max-w-4xl mx-auto">
+    <section class="py-16 px-6 max-w-4xl mx-auto">
         <div class="glass p-10 rounded-3xl purple-border relative overflow-hidden">
-            <div class="flex items-center gap-3 mb-6">
+            <div class="flex items-center gap-3 mb-5">
                 <span class="text-3xl">🦖</span>
                 <h2 class="text-2xl font-black text-[#A855F7]">From the Founder</h2>
             </div>
             <blockquote class="text-lg md:text-xl text-slate-200 italic leading-relaxed mb-6">
-                "NeuroOS was built out of pure lived experience. It's just me—a solo neurodivergent founder—working alongside my own kids, niece, and nephew to build what would meet the real-world needs of our community, one click at a time."
+                "NeuroOS and P.I.C.K.Y. Planner were built out of pure lived experience. It's just me—a solo neurodivergent founder—working alongside my own kids, niece, and nephew to build what meets the real-world needs of our community, one click at a time."
             </blockquote>
-            <p class="text-sm font-bold text-[#00E5FF] tracking-wide uppercase">— Charity, Founder of NeuroOS</p>
+            <p class="text-sm font-bold text-[#00E5FF] tracking-wide uppercase">— Charity, Founder of NeuroOS &amp; Charity's 411 World</p>
         </div>
     </section>
 
-    <!-- Pricing / Freemium Access -->
-    <section class="py-20 px-6 bg-slate-900/30">
-        <div class="max-w-4xl mx-auto text-center">
-            <h2 class="text-3xl font-black mb-4">Simple, Accessible Pricing</h2>
-            <p class="text-slate-400 mb-12">Free to download with generous early-access preview options.</p>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
-                <div class="glass p-8 rounded-3xl neon-border">
-                    <span class="text-xs font-bold text-[#00E5FF] uppercase tracking-wider">Monthly Option</span>
-                    <h3 class="text-3xl font-black my-2">$1.99 <span class="text-sm font-normal text-slate-400">/ month</span></h3>
-                    <p class="text-sm text-slate-300 mb-6">Full access to all focus features, routine boards, and AI companion insights.</p>
-                    <ul class="text-xs text-slate-400 space-y-2">
-                        <li>✓ Complete 7-Day Planner</li>
-                        <li>✓ Unlimited Kids Islands</li>
-                        <li>✓ Predictive AI Insights</li>
-                    </ul>
-                </div>
-                <div class="glass p-8 rounded-3xl purple-border relative">
-                    <span class="bg-[#A855F7] text-black text-xs font-black px-3 py-1 rounded-full absolute top-6 right-6 uppercase">Best Value</span>
-                    <span class="text-xs font-bold text-[#A855F7] uppercase tracking-wider">Lifetime Option</span>
-                    <h3 class="text-3xl font-black my-2">$15.00 <span class="text-sm font-normal text-slate-400">one-time</span></h3>
-                    <p class="text-sm text-slate-300 mb-6">Pay once, own forever. Includes all future mobile feature updates.</p>
-                    <ul class="text-xs text-slate-400 space-y-2">
-                        <li>✓ Everything in Monthly</li>
-                        <li>✓ Lifetime Access Guarantee</li>
-                        <li>✓ Early Access to Desktop OS Beta</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 14-Day Beta Testing Commitment & Email Sign-Up -->
-    <section class="py-20 px-6 max-w-4xl mx-auto">
-        <div class="glass p-8 md:p-12 rounded-3xl purple-border text-center space-y-6 relative overflow-hidden">
-            <span class="bg-[#A855F7] text-black text-xs font-black px-4 py-1.5 rounded-full uppercase tracking-wider inline-block mb-2">
+    <!-- 14-Day Beta Testing Commitment -->
+    <section class="py-16 px-6 max-w-4xl mx-auto">
+        <div class="glass p-8 md:p-12 rounded-3xl purple-border text-center space-y-6">
+            <span class="bg-[#A855F7] text-black text-xs font-black px-4 py-1.5 rounded-full uppercase tracking-wider inline-block">
                 Help Us Launch on Google Play
             </span>
-            <h2 class="text-3xl md:text-4xl font-black text-white">Join the 14-Day Tester Team</h2>
+            <h2 class="text-3xl font-black text-white">Join the Beta Tester Team</h2>
             <p class="text-slate-300 max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
-                Google Play requires <strong>20 testers to keep NeuroOS installed continuously for 14 days</strong> before unlocking our public launch. By joining, you directly help a solo founder bring adaptive, sensory-safe tech to neurodivergent families everywhere!
+                Send your Google Play email below to join our testing group and get <strong>free full access</strong> during testing!
             </p>
-
-            <!-- Interactive Email Registration Form -->
-            <form action="mailto:neuroos.support.app@gmail.com" method="post" enctype="text/plain" class="max-w-xl mx-auto flex flex-col sm:flex-row gap-3 pt-4">
+            <form action="mailto:charitys411world@gmail.com" method="post" enctype="text/plain" class="max-w-xl mx-auto flex flex-col sm:flex-row gap-3 pt-2">
                 <input type="email" name="Google_Play_Email" required aria-label="Enter your Google Play Gmail" placeholder="Enter your Google Play Gmail..." class="w-full px-5 py-4 rounded-2xl bg-slate-900/90 text-white placeholder-slate-500 border border-slate-700 focus:outline-none focus:border-[#00E5FF] text-sm">
                 <button type="submit" class="bg-[#00E5FF] hover:bg-[#67F2FF] text-[#050811] px-8 py-4 rounded-2xl font-black text-sm transition flex-shrink-0 shadow-[0_0_15px_rgba(0,229,255,0.4)]">
                     Register as Tester
                 </button>
             </form>
-            <p class="text-xs text-slate-500 italic">We respect your privacy. Your email will only be used to grant Google Play Closed Testing access.</p>
-
-            <!-- 14-Day Tester Checklist -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 text-left border-t border-slate-800/80">
-                <div class="p-4 bg-slate-900/40 rounded-2xl border border-slate-800">
-                    <span class="text-xl">1️⃣</span>
-                    <p class="font-bold text-white text-xs mt-2">Opt-In on Play Store</p>
-                    <p class="text-xs text-slate-400 mt-1">Accept the invitation link to download the app directly on Android.</p>
-                </div>
-                <div class="p-4 bg-slate-900/40 rounded-2xl border border-slate-800">
-                    <span class="text-xl">2️⃣</span>
-                    <p class="font-bold text-white text-xs mt-2">Keep Installed for 14 Days</p>
-                    <p class="text-xs text-slate-400 mt-1">Leave NeuroOS on your device for 14 continuous days so Google counts your participation.</p>
-                </div>
-                <div class="p-4 bg-slate-900/40 rounded-2xl border border-slate-800">
-                    <span class="text-xl">3️⃣</span>
-                    <p class="font-bold text-white text-xs mt-2">Free Unlimited Access</p>
-                    <p class="text-xs text-slate-400 mt-1">Tap any plan in the app to unlock 100% free premium access during testing!</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Installation Guide -->
-    <section id="install" class="py-20 px-6 max-w-4xl mx-auto">
-        <h2 class="text-3xl font-black mb-8 text-center">Two Ways to Join the Beta</h2>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <!-- Method 1: Google Play -->
-            <div class="glass p-8 rounded-3xl purple-border space-y-4 text-slate-300 relative">
-                <span class="bg-[#A855F7] text-black text-[10px] font-black px-3 py-1 rounded-full uppercase absolute top-6 right-6">VIP Perks</span>
-                <div class="flex items-center gap-3">
-                    <span class="text-2xl">▶</span>
-                    <h3 class="text-xl font-bold text-[#A855F7]">Google Play Beta (VIP)</h3>
-                </div>
-                <p class="text-sm text-slate-300">Join the official Google Play 14-Day testing team.</p>
-
-                <div class="p-3 bg-purple-950/40 rounded-xl border border-purple-800/50 text-xs text-purple-200 space-y-1">
-                    <p class="font-bold text-white">🌟 Exclusive Tester Perks:</p>
-                    <p>• 🎁 <strong>Free Lifetime Founder Status</strong> upon public launch.</p>
-                    <p>• 🔄 <strong>Automatic Updates</strong> delivered seamlessly via Play Store.</p>
-                    <p>• 💻 <strong>Priority Early Access</strong> to the Desktop OS Beta.</p>
-                </div>
-
-                <ol class="text-xs space-y-2 text-slate-300 list-decimal list-inside pt-2">
-                    <li>Click <strong>Join Google Play Beta</strong> above.</li>
-                    <li>Sign in with your Google Play email.</li>
-                    <li>Click <strong>Become a Tester</strong> on Google Play!</li>
-                </ol>
-                <a href="https://play.google.com/apps/testing/com.neuroos.app" target="_blank" rel="noopener noreferrer" class="block text-center bg-[#A855F7] text-black font-bold py-3 rounded-xl text-sm mt-4 shadow-[0_0_15px_rgba(168,85,247,0.4)]">
-                    Opt-In for VIP Tester Perks
-                </a>
-            </div>
-
-            <!-- Method 2: Direct APK -->
-            <div class="glass p-8 rounded-3xl neon-border space-y-4 text-slate-300">
-                <div class="flex items-center gap-3">
-                    <span class="text-2xl">⚡</span>
-                    <h3 class="text-xl font-bold text-[#00E5FF]">Direct APK Install</h3>
-                </div>
-                <p class="text-sm text-slate-300">Download the file directly if you prefer instant manual installation.</p>
-
-                <div class="p-3 bg-cyan-950/40 rounded-xl border border-cyan-800/50 text-xs text-cyan-200 space-y-1">
-                    <p class="font-bold text-white">⚡ Quick Start Benefits:</p>
-                    <p>• 🚀 <strong>Instant 10-Second Setup</strong> (No Google Play login needed).</p>
-                    <p>• 🆓 <strong>Full Beta Access</strong> (Tap any plan in-app to unlock).</p>
-                    <p>• 🔒 <strong>100% Offline Capable</strong> install file.</p>
-                </div>
-
-                <ol class="text-xs space-y-2 text-slate-300 list-decimal list-inside pt-2">
-                    <li>Click <strong>Download Direct APK</strong>.</li>
-                    <li>Allow "Install unknown apps" if prompted.</li>
-                    <li>Tap <strong>Install</strong> and launch NeuroOS!</li>
-                </ol>
-                <a href="neuroos-beta-v1.0.3.apk" class="block text-center bg-[#00E5FF] text-black font-bold py-3 rounded-xl text-sm mt-4 shadow-[0_0_15px_rgba(0,229,255,0.4)]">
-                    Download Direct APK
-                </a>
-            </div>
         </div>
     </section>
 
     <!-- Footer -->
-    <footer class="py-12 text-center text-slate-500 text-sm border-t border-slate-900/50">
-        <p class="mb-2">&copy; 2026 NeuroOS Project. Technology that understands your brain.</p>
-        <p class="text-xs text-slate-600">Built with ❤️ for the neurodivergent community.</p>
+    <footer class="py-12 text-center text-slate-500 text-sm border-t border-slate-900/50 space-y-2">
+        <p>&copy; 2026 Charity's 411 World of Different Thinking Apps • NeuroOS &amp; P.I.C.K.Y. Planner</p>
+        <p class="text-xs">
+            <a href="privacy.html" class="text-[#00E5FF] hover:underline">Privacy Policy</a>
+            &nbsp;•&nbsp;
+            <a href="./app/" class="text-[#9BC4A0] hover:underline">Launch Web App</a>
+            &nbsp;•&nbsp;
+            <a href="https://github.com/Charitys411/NeuroOS" class="text-slate-400 hover:underline">GitHub</a>
+        </p>
     </footer>
 
+    <!-- Auto-sync latest deployed version from version.json generated by GitHub Actions -->
+    <script>
+        fetch('./version.json', { cache: 'no-store' })
+            .then(r => r.ok ? r.json() : null)
+            .then(data => {
+                if (!data) return;
+                const el = document.getElementById('version-badge');
+                if (el) {
+                    const updated = data.updatedAt ? ` • Updated ${data.updatedAt.slice(0, 10)}` : '';
+                    el.textContent = `Latest Version: ${data.versionName} (Build ${data.versionCode}) • P.I.C.K.Y. Planner ${data.pickyVersion}${updated}`;
+                }
+            })
+            .catch(() => {});
+    </script>
 </body>
 </html>

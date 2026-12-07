@@ -1,0 +1,138 @@
+name: Deploy Website, Live Web App & itch.io
+
+on:
+  push:
+    branches: ["master"]
+  workflow_dispatch:
+    inputs:
+      push_windows_itch:
+        description: "Also build & push Windows Desktop builds to itch.io (takes ~8 min)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-deploy"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy-web:
+    name: Build Web App, Update Website & Publish
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Read app versions from Gradle
+        id: versions
+        run: |
+          NEURO_VER=$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          NEURO_CODE=$(grep -E 'versionCode\s*=' app/build.gradle.kts | head -n1 | sed -E 's/[^0-9]*([0-9]+).*/\1/')
+          PICKY_VER=$(grep -E 'val pickyVersion\s*=' pickyDesktopApp/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "neuro_version=${NEURO_VER:-1.0.4}" >> "$GITHUB_OUTPUT"
+          echo "neuro_code=${NEURO_CODE:-5}" >> "$GITHUB_OUTPUT"
+          echo "picky_version=${PICKY_VER:-1.0.0}" >> "$GITHUB_OUTPUT"
+          echo "Detected NeuroOS v${NEURO_VER} (Build ${NEURO_CODE}), P.I.C.K.Y. v${PICKY_VER}"
+
+      - name: Build NeuroOS + P.I.C.K.Y. Web App (HTML5)
+        run: ./gradlew :webApp:jsBrowserDistribution --no-daemon
+
+      - name: Stage GitHub Pages site (docs/ + live /app/ + version.json)
+        run: |
+          mkdir -p _site/app
+          cp -r docs/. _site/
+          cp -r webApp/build/dist/js/productionExecutable/. _site/app/
+          cat > _site/version.json <<EOF
+          {
+            "versionName": "${{ steps.versions.outputs.neuro_version }}",
+            "versionCode": ${{ steps.versions.outputs.neuro_code }},
+            "pickyVersion": "${{ steps.versions.outputs.picky_version }}",
+            "updatedAt": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          }
+          EOF
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Push Web HTML5 build to itch.io (when secrets configured)
+        if: ${{ secrets.BUTLER_API_KEY != '' && vars.ITCH_NEUROOS_SLUG != '' }}
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          curl -fsSL -o butler.zip "https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default"
+          unzip -q butler.zip -d butler-bin
+          chmod +x butler-bin/butler
+          ./butler-bin/butler push webApp/build/dist/js/productionExecutable \
+            "${{ vars.ITCH_NEUROOS_SLUG }}:html5" \
+            --userversion "${{ steps.versions.outputs.neuro_version }}"
+
+  publish-windows-itch:
+    name: Build & Push Windows Desktop to itch.io
+    runs-on: windows-latest
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.push_windows_itch) || (secrets.BUTLER_API_KEY != '' && vars.ITCH_AUTO_WINDOWS == 'true') }}
+    needs: build-and-deploy-web
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Windows Distributables (NeuroOS + P.I.C.K.Y. Planner)
+        shell: pwsh
+        run: |
+          .\gradlew.bat :desktopApp:createDistributable :pickyDesktopApp:createDistributable --no-daemon
+
+      - name: Push Windows builds to itch.io via butler
+        if: ${{ secrets.BUTLER_API_KEY != '' }}
+        shell: pwsh
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          New-Item -ItemType Directory -Force -Path butler-bin | Out-Null
+          curl.exe -fsSL -o butler.zip "https://broth.itch.zone/butler/windows-amd64/LATEST/archive/default"
+          Expand-Archive -Path butler.zip -DestinationPath butler-bin -Force
+          $neuroVer = (Select-String -Path app\build.gradle.kts -Pattern 'versionName\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          $pickyVer = (Select-String -Path pickyDesktopApp\build.gradle.kts -Pattern 'val pickyVersion\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          if ("${{ vars.ITCH_NEUROOS_SLUG }}" -ne "") {
+            .\butler-bin\butler.exe push desktopApp\build\compose\binaries\main\app\NeuroOS "${{ vars.ITCH_NEUROOS_SLUG }}:windows" --userversion $neuroVer
+          }
+          if ("${{ vars.ITCH_PICKY_SLUG }}" -ne "") {
+            .\butler-bin\butler.exe push pickyDesktopApp\build\compose\binaries\main\app\PICKY-Planner "${{ vars.ITCH_PICKY_SLUG }}:windows" --userversion $pickyVer
+          }

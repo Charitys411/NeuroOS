@@ -7,13 +7,21 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 
-class SensoryController(private val context: Context) {
+class SensoryController(private val context: Context) : NeuroSensoryPort {
+    override val supportsSystemControls: Boolean = true
+
+    override fun brightnessLevel(): Int = try {
+        val current = Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128)
+        ((current / 255f) * 100f).toInt().coerceIn(20, 100)
+    } catch (_: Exception) {
+        50
+    }
 
     /**
      * Brightness Control
      * Requires android.permission.WRITE_SETTINGS
      */
-    fun setBrightness(level: Int) {
+    override fun setBrightness(level: Int) {
         if (!canWriteSettings()) {
             openWriteSettingsPermission()
             return
@@ -40,7 +48,7 @@ class SensoryController(private val context: Context) {
      * Do Not Disturb (DND)
      * Requires android.permission.ACCESS_NOTIFICATION_POLICY
      */
-    fun setDoNotDisturb(enabled: Boolean) {
+    override fun setDoNotDisturb(enabled: Boolean) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (!notificationManager.isNotificationPolicyAccessGranted) {
             val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).apply {
@@ -57,7 +65,7 @@ class SensoryController(private val context: Context) {
         notificationManager.setInterruptionFilter(filter)
     }
 
-    fun isDndActive(): Boolean {
+    override fun isDndActive(): Boolean {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         return notificationManager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
     }
@@ -67,7 +75,7 @@ class SensoryController(private val context: Context) {
      * Requires android.permission.WRITE_SECURE_SETTINGS
      * (Normally granted via ADB for third-party launchers)
      */
-    fun setGrayscale(enabled: Boolean) {
+    override fun setGrayscale(enabled: Boolean) {
         try {
             Settings.Secure.putInt(context.contentResolver, "accessibility_display_daltonizer", 0)
             Settings.Secure.putInt(
@@ -75,13 +83,12 @@ class SensoryController(private val context: Context) {
                 "accessibility_display_daltonizer_enabled",
                 if (enabled) 1 else 0
             )
-        } catch (e: SecurityException) {
-            // If permission not granted, open the system accessibility settings as a fallback
+        } catch (_: SecurityException) {
             openAccessibilitySettings()
         }
     }
 
-    fun isGrayscaleEnabled(): Boolean {
+    override fun isGrayscaleEnabled(): Boolean {
         return Settings.Secure.getInt(
             context.contentResolver,
             "accessibility_display_daltonizer_enabled",

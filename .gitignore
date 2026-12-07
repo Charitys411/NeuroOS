@@ -1,5 +1,6 @@
 build/
 .gradle/
+.kotlin/
 .idea/
 *.iml
 local.properties
@@ -11,5 +12,12 @@ captures/
 *.aab
 docs/tour.mp4
 !docs/*.apk
-# Tester-code PRIVATE signing key must never be committed (normally lives in ~/.neuroos/)
+# Signing keys & tester-code PRIVATE keys must never be committed
 *.pk8
+*.jks
+*.keystore
+# Downloaded CLI / offline neural voice bundles (fetched via tools scripts)
+tools/butler/
+tools/voice_bundle/
+*.msix
+
