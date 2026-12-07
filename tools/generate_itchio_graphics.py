@@ -37,9 +37,9 @@ def make_aurora_bg(w: int, h: int) -> Image.Image:
     # Subtle blended single circuit texture (no seam!)
     if os.path.exists(CIRCUIT_PATH):
         circ = Image.open(CIRCUIT_PATH).convert("RGBA")
-        # Crop left clean portion to avoid any center split if present, then scale smoothly
+        # Crop left clean portion (avoiding the center split seam) and scale smoothly
         cw, ch = circ.size
-        crop_box = (0, 0, cw, ch)
+        crop_box = (0, 0, max(1, cw // 2 - 12), ch)
         circ = circ.crop(crop_box).resize((w, h), Image.Resampling.LANCZOS)
         # Lower opacity to ~18% so text is ultra crisp
         r, g, b, a = circ.split()
