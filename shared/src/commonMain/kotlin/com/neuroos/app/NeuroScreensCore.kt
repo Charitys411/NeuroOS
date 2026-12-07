@@ -32,9 +32,10 @@ fun PlannerScreen(
     isPremium: Boolean,
     onGoPremium: () -> Unit,
     onVoiceConfigChanged: ((voiceId: String, speed: Float) -> Unit)? = null,
-    onEarnSparkTokens: ((Int) -> Unit)? = null
+    onEarnSparkTokens: ((Int) -> Unit)? = null,
+    initialTab: Int = 0
 ) {
-    var selectedTab by remember { mutableStateOf(0) } // 0 = NeuroPlanner, 1 = P.I.C.K.Y. Planner
+    var selectedTab by remember(initialTab) { mutableStateOf(initialTab) } // 0 = NeuroPlanner, 1 = P.I.C.K.Y. Planner
     val pickyAccess = remember(selectedTab) { storage.loadPickyAccess() }
     val pickyBadge = when {
         pickyAccess.isUnlocked -> "Unlocked"
@@ -783,9 +784,57 @@ fun HomeScreen(
     onSelectTask: (StudyTask) -> Unit,
     speak: (String) -> Unit,
     profile: NeuroProfile,
-    onNavigate: (AppView) -> Unit
+    onNavigate: (AppView) -> Unit,
+    onOpenPickyPlanner: (() -> Unit)? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+        if (onOpenPickyPlanner != null) {
+            Surface(
+                color = Color(0xFF7A9E7E).copy(alpha = 0.16f),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, Color(0xFF7A9E7E).copy(alpha = 0.5f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        speak("Opening P.I.C.K.Y. Planner")
+                        onOpenPickyPlanner()
+                    }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("🌿", fontSize = 24.sp)
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "P.I.C.K.Y. Planner",
+                            fontWeight = FontWeight.Black,
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            "2-page notebook spreads, trackers, Smart PDF Intake & shared Spark Tokens",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Surface(
+                        color = Color(0xFF7A9E7E),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            "Open →",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+        }
+
         val activeNeed = profile.memoryNeeds.find { it.enabled }
         if (activeNeed != null) {
             Card(

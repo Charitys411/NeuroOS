@@ -70,7 +70,9 @@ fun NeuroOsApp(
     homeSignal: Int = 0,
     incomingTesterCode: String? = null,
     onTesterCodeHandled: () -> Unit = {},
-    onBackActionReady: ((() -> Boolean) -> Unit)? = null
+    onBackActionReady: ((() -> Boolean) -> Unit)? = null,
+    initialView: AppView = AppView.Home,
+    initialPlannerTab: Int = 0
 ) {
     DisposableEffect(Unit) {
         onDispose {
@@ -146,7 +148,8 @@ fun NeuroOsApp(
         else "Tester access ended ${pass.expiresOnLabel}"
     }
 
-    var view by remember { mutableStateOf(AppView.Home) }
+    var view by remember { mutableStateOf(initialView) }
+    var plannerInitialTab by remember { mutableIntStateOf(initialPlannerTab) }
     var selectedTaskId by remember { mutableStateOf(NeuroRepository.tasks.first().id) }
     val selectedTask = NeuroRepository.tasks.first { it.id == selectedTaskId }
     var session by remember { mutableStateOf(createFocusSession(selectedTask)) }
@@ -399,7 +402,11 @@ fun NeuroOsApp(
                                         onSelectTask = ::selectTask,
                                         speak = ::speak,
                                         profile = profile,
-                                        onNavigate = { view = it }
+                                        onNavigate = { view = it },
+                                        onOpenPickyPlanner = {
+                                            plannerInitialTab = 1
+                                            view = AppView.Planner
+                                        }
                                     )
 
                                     AppView.Launcher -> uiSlots.appLauncherSlot(session, profile) { logUsage(it) }
@@ -418,7 +425,8 @@ fun NeuroOsApp(
                                         onVoiceConfigChanged = speechManager::configureVoice,
                                         onEarnSparkTokens = { delta ->
                                             updateProfile(profile.copy(tokens = profile.tokens + delta))
-                                        }
+                                        },
+                                        initialTab = plannerInitialTab
                                     )
 
                                     AppView.Stickers -> StickerBookScreen(
