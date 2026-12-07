@@ -84,10 +84,14 @@ jobs:
         uses: actions/deploy-pages@v4
 
       - name: Push Web HTML5 build to itch.io (when secrets configured)
-        if: ${{ secrets.BUTLER_API_KEY != '' && vars.ITCH_NEUROOS_SLUG != '' }}
+        if: ${{ vars.ITCH_NEUROOS_SLUG != '' }}
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
         run: |
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo "BUTLER_API_KEY secret not set yet; skipping itch.io push."
+            exit 0
+          fi
           curl -fsSL -o butler.zip "https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default"
           unzip -q butler.zip -d butler-bin
           chmod +x butler-bin/butler
@@ -98,7 +102,7 @@ jobs:
   publish-windows-itch:
     name: Build & Push Windows Desktop to itch.io
     runs-on: windows-latest
-    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.push_windows_itch) || (secrets.BUTLER_API_KEY != '' && vars.ITCH_AUTO_WINDOWS == 'true') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.push_windows_itch) || vars.ITCH_AUTO_WINDOWS == 'true' }}
     needs: build-and-deploy-web
 
     steps:
@@ -120,11 +124,14 @@ jobs:
           .\gradlew.bat :desktopApp:createDistributable :pickyDesktopApp:createDistributable --no-daemon
 
       - name: Push Windows builds to itch.io via butler
-        if: ${{ secrets.BUTLER_API_KEY != '' }}
         shell: pwsh
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
         run: |
+          if (-not $env:BUTLER_API_KEY) {
+            Write-Host "BUTLER_API_KEY secret not set yet; skipping itch.io Windows push."
+            exit 0
+          }
           New-Item -ItemType Directory -Force -Path butler-bin | Out-Null
           curl.exe -fsSL -o butler.zip "https://broth.itch.zone/butler/windows-amd64/LATEST/archive/default"
           Expand-Archive -Path butler.zip -DestinationPath butler-bin -Force
