@@ -356,7 +356,10 @@ data class TalkCard(
     val emoji: String,
     val phonics: String,
     val category: String = "needs",
-    val isPremium: Boolean = false
+    val isPremium: Boolean = false,
+    val motion: TalkMotionType = TalkMotionType.Bounce,
+    val spokenPhrase: String = "",
+    val opensQuestions: Boolean = false
 )
 
 object NeuroRepository {
@@ -388,54 +391,7 @@ object NeuroRepository {
         FinancialEntry("f4", "Grocery Budget", 400.0, null, "bill")
     )
 
-    fun getTalkCards(mode: AppThemeMode): List<TalkCard> = when (mode) {
-        AppThemeMode.Kids -> listOf(
-            TalkCard("k1", "Water", "💧", "Wuh-ter", "needs"),
-            TalkCard("k2", "Food", "🍎", "Fuu-d", "needs"),
-            TalkCard("k3", "Bathroom", "🚽", "Bath-room", "needs"),
-            TalkCard("k4", "Help", "🙋", "Hel-p", "needs"),
-            TalkCard("k5", "Tired", "😴", "Tye-urd", "needs"),
-            TalkCard("k6", "Hurt", "🩹", "Her-t", "needs"),
-            TalkCard("k7", "Happy", "😊", "Hap-pee", "emotions"),
-            TalkCard("k8", "Sad", "😢", "Sa-d", "emotions"),
-            TalkCard("k9", "Frustrated", "😡", "Frus-tray-ted", "emotions"),
-            TalkCard("k10", "Overwhelmed", "😰", "Oh-ver-whelmed", "emotions"),
-            TalkCard("k11", "Too Loud", "🤫", "Too Lowd", "emotions"),
-            TalkCard("k12", "Play Time", "🧸", "Play Time", "social"),
-            TalkCard("k13", "Tablet Time", "📱", "Tab-let", "social"),
-            TalkCard("k14", "Stop", "🛑", "St-op", "social"),
-            TalkCard("k15", "More Please", "🤝", "Mor Please", "social"),
-            TalkCard("k16", "Hug", "🫂", "Hu-g", "social")
-        )
-        AppThemeMode.Teens -> listOf(
-            TalkCard("t1", "Need a Break", "⏸️", "Need a break", "needs"),
-            TalkCard("t2", "Overstimulated", "🤫", "Sensory overload", "needs"),
-            TalkCard("t3", "Text Me Instead", "💬", "Please text me", "social"),
-            TalkCard("t4", "Need Assistance", "🙋", "Need help", "needs"),
-            TalkCard("t5", "Low Battery", "🔋", "Low energy", "needs"),
-            TalkCard("t6", "Quiet Space", "🚪", "Need quiet space", "needs"),
-            TalkCard("t7", "Water", "💧", "Water", "needs"),
-            TalkCard("t8", "Headache", "🩹", "Headache", "needs")
-        )
-        AppThemeMode.Work -> listOf(
-            TalkCard("w1", "Focus Break", "⏸️", "Taking 10m focus break", "needs"),
-            TalkCard("w2", "Quiet Space", "🚪", "In quiet focus space", "needs"),
-            TalkCard("w3", "Email/Text Instead", "💬", "Please email or text instead", "social"),
-            TalkCard("w4", "Overstimulated", "🔋", "Low battery, overstimulated", "needs"),
-            TalkCard("w5", "Coffee Reset", "☕", "Coffee reset", "needs"),
-            TalkCard("w6", "Need Assistance", "🙋", "Need assistance on project", "needs")
-        )
-        else -> listOf(
-            TalkCard("a1", "Water", "💧", "Water", "needs"),
-            TalkCard("a2", "Meal Time", "🍱", "Food", "needs"),
-            TalkCard("a3", "Bathroom", "🚽", "Bathroom", "needs"),
-            TalkCard("a4", "Headache / Pain", "🩹", "Pain", "needs"),
-            TalkCard("a5", "Need a Break", "⏸️", "Need a break", "needs"),
-            TalkCard("a6", "Overstimulated", "🤫", "Sensory overload", "needs"),
-            TalkCard("a7", "Text Me Instead", "💬", "Please text me", "social"),
-            TalkCard("a8", "Need Help", "🙋", "Need help", "needs")
-        )
-    }
+    fun getTalkCards(mode: AppThemeMode): List<TalkCard> = TalkBoardCatalog.allCards(mode)
 
     fun getSchedule(mode: AppThemeMode, segment: String): List<ScheduleBlock> = when {
         mode == AppThemeMode.Kids -> listOf(

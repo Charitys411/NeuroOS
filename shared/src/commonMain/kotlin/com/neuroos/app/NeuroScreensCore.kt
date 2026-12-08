@@ -278,35 +278,16 @@ fun PlannerCard(item: PlannerItem, speak: (String) -> Unit) {
 }
 
 @Composable
-fun CommunicationBoardScreen(profile: NeuroProfile, speak: (String) -> Unit, isPremium: Boolean, onGoPremium: () -> Unit) {
-    val cards = NeuroRepository.getTalkCards(profile.themeMode)
-
-    val categoryTitle = when (profile.themeMode) {
-        AppThemeMode.Kids -> "Pediatric Tactile Talk Board (Ages 4-13)"
-        AppThemeMode.Teens -> "Teen Expressive Communication"
-        AppThemeMode.Work -> "Executive Non-Verbal & Focus Nudges"
-        else -> "Tactile Communication Board (AAC)"
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(24.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-        SectionTitle(categoryTitle)
-        Text(
-            text = "Tap any picture card to hear the word, phonics, and vocal sound!",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            cards.forEachIndexed { index, card ->
-                val isLocked = index >= 6 && !isPremium
-                CommunicationItem(card, speak, isLocked, onGoPremium)
-            }
-        }
-    }
+fun CommunicationBoardScreen(
+    profile: NeuroProfile,
+    speak: (String) -> Unit,
+    @Suppress("UNUSED_PARAMETER") isPremium: Boolean,
+    @Suppress("UNUSED_PARAMETER") onGoPremium: () -> Unit
+) {
+    EnhancedCommunicationBoardScreen(
+        profile = profile,
+        speak = speak
+    )
 }
 
 @Composable
