@@ -530,8 +530,66 @@ def build_showcase_04_cyber_desktop():
     return out
 
 
+def build_social_share_1200x630():
+    """Creates a crisp 1200x630 Open Graph / SMS / Social link-preview cover for docs/index.html
+    featuring Charity's 411 World brand intro alongside her 2-in-1 NeuroOS + P.I.C.K.Y. Planner cover."""
+    w, h = 1200, 630
+    img = clean_circuit_canvas(w, h, dark_alpha=172)
+    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse([-60, -40, 500, 520], fill=(0, 229, 255, 70))
+    gd.ellipse([600, 40, 1240, 620], fill=(168, 85, 247, 70))
+    glow = glow.filter(ImageFilter.GaussianBlur(54))
+    img = Image.alpha_composite(img, glow)
+
+    # Left brand story column
+    if os.path.exists(LOGO_PATH):
+        logo = Image.open(LOGO_PATH).convert("RGBA")
+        logo.thumbnail((104, 104), Image.Resampling.LANCZOS)
+        img.alpha_composite(logo, (44, 48))
+
+    d = ImageDraw.Draw(img)
+    draw_pill(
+        d, 44, 172, "CHARITY'S 411 WORLD OF DIFFERENT THINKING APPS",
+        load_font(13, True), (12, 46, 68, 240), (0, 229, 255, 235), (165, 243, 252, 255),
+        pad_x=12, pad_y=5,
+    )
+    d.text((44, 214), "NeuroOS", font=load_font(62, True), fill=(255, 255, 255, 255))
+    d.text((44, 286), "+ P.I.C.K.Y. Planner", font=load_font(36, True), fill=(155, 212, 162, 255))
+    d.text((44, 344), "Made by us, for us.", font=load_font(26, True), fill=(216, 180, 254, 255))
+    d.text((44, 392), "Adaptive Focus OS • SensoryShield • 78-Button Talk Board", font=load_font(16, True), fill=(224, 242, 254, 255))
+    d.text((44, 418), "5 Collector Story Covers • Kids Safe Mode • 100% Offline", font=load_font(16, True), fill=(203, 213, 225, 255))
+
+    pills = [
+        ("WEB PREVIEW", (22, 62, 42, 245), (74, 222, 128, 255)),
+        ("ANDROID BETA", (66, 28, 96, 245), (192, 132, 252, 255)),
+        ("WINDOWS PC", (18, 48, 86, 245), (56, 189, 248, 255)),
+    ]
+    px = 44
+    for txt, bgc, bdc in pills:
+        pw, _ = draw_pill(d, px, 474, txt, load_font(14, True), bgc, bdc, (255, 255, 255, 255), 14, 7)
+        px += pw + 10
+
+    d.text((44, 548), "charitys411.github.io/NeuroOS", font=load_font(19, True), fill=(254, 240, 138, 255))
+
+    # Right: Her beloved 2-in-1 NeuroOS + P.I.C.K.Y. Cover framed cleanly at exact 630:500 ratio!
+    cover_path = os.path.join(OUT_DIR, "02_itchio_cover_630x500.png")
+    paste_contain_card(
+        img, cover_path,
+        542, 71, 614, 488,
+        radius=22, bg_color=(8, 13, 26, 255), border_color=(0, 229, 255, 235), border_w=3,
+    )
+
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=18, outline=(0, 229, 255, 115), width=2)
+
+    out = os.path.join("docs", "social_share_cover.png")
+    img.convert("RGB").save(out, optimize=True)
+    return out
+
+
 if __name__ == "__main__":
-    print("Building full Charity's 411 World itch.io kit...")
+    print("Building full Charity's 411 World itch.io + social share kit...")
     for fn in [
         build_banner_960x280,
         build_cover_630x500,
@@ -539,7 +597,8 @@ if __name__ == "__main__":
         build_showcase_02_crews,
         build_showcase_03_packs,
         build_showcase_04_cyber_desktop,
+        build_social_share_1200x630,
     ]:
         p = fn()
         print("Created:", p, round(os.path.getsize(p) / 1024), "KB")
-    print("ALL ITCH.IO GRAPHICS READY!")
+    print("ALL GRAPHICS READY!")
