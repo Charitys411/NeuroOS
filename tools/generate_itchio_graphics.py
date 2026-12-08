@@ -57,6 +57,29 @@ def paste_rounded_card(canvas, img_path, x, y, w, h, radius=18, border_color=(0,
         d.rounded_rectangle([x, y, x + w, y + h], radius=radius, outline=border_color, width=border_w)
 
 
+def paste_contain_card(canvas, img_path, x, y, w, h, radius=16, bg_color=(12, 18, 32, 255), border_color=(0, 229, 255, 200), border_w=3):
+    """Fits the ENTIRE image inside (w, h) with ZERO cropping so titles and UI edges are never cut off."""
+    if not os.path.exists(img_path):
+        return
+    src = Image.open(img_path).convert("RGBA")
+    sw, sh_img = src.size
+    scale = min(w / sw, h / sh_img)
+    nw, nh = max(1, int(round(sw * scale))), max(1, int(round(sh_img * scale)))
+    resized = src.resize((nw, nh), Image.Resampling.LANCZOS)
+    card = Image.new("RGBA", (w, h), bg_color)
+    ox, oy = (w - nw) // 2, (h - nh) // 2
+    card.alpha_composite(resized, (ox, oy))
+    # Soft drop shadow
+    sh = Image.new("RGBA", (w + 18, h + 18), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle([9, 9, w + 9, h + 9], radius=radius, fill=(0, 0, 0, 150))
+    sh = sh.filter(ImageFilter.GaussianBlur(7))
+    canvas.alpha_composite(sh, (x - 9, y - 5))
+    canvas.paste(card, (x, y), rounded_mask((w, h), radius))
+    if border_w > 0:
+        d = ImageDraw.Draw(canvas)
+        d.rounded_rectangle([x, y, x + w, y + h], radius=radius, outline=border_color, width=border_w)
+
+
 def clean_circuit_canvas(w, h, dark_alpha=188):
     if os.path.exists(CIRCUIT_BG):
         src = Image.open(CIRCUIT_BG).convert("RGBA")
@@ -88,39 +111,57 @@ def build_banner_960x280():
     glow = glow.filter(ImageFilter.GaussianBlur(42))
     img = Image.alpha_composite(img, glow)
 
-    # Left: NeuroOS Logo + Brand Title
+    # Left: NeuroOS Logo + Brand Title (cleanly bounded x <= 466)
     if os.path.exists(LOGO_PATH):
         logo = Image.open(LOGO_PATH).convert("RGBA")
-        logo.thumbnail((116, 116), Image.Resampling.LANCZOS)
-        img.alpha_composite(logo, (26, 42))
+        logo.thumbnail((108, 108), Image.Resampling.LANCZOS)
+        img.alpha_composite(logo, (22, 38))
 
     d = ImageDraw.Draw(img)
-    draw_pill(d, 156, 30, "CHARITY'S 411 WORLD • 100% OFFLINE", load_font(12, True), (12, 46, 68, 235), (0, 229, 255, 230), (165, 243, 252, 255), 11, 4)
-    d.text((156, 60), "NeuroOS", font=load_font(46, True), fill=(255, 255, 255, 255))
-    d.text((156, 114), "+ P.I.C.K.Y. Planner", font=load_font(26, True), fill=(155, 212, 162, 255))
-    d.text((28, 174), "Adaptive Focus OS • SensoryShield • Kids Mode • Smart PDF Intake", font=load_font(14, True), fill=(224, 242, 254, 255))
+    draw_pill(d, 142, 26, "CHARITY'S 411 WORLD • 100% OFFLINE", load_font(12, True), (12, 46, 68, 235), (0, 229, 255, 230), (165, 243, 252, 255), 11, 4)
+    d.text((142, 56), "NeuroOS", font=load_font(44, True), fill=(255, 255, 255, 255))
+    d.text((142, 108), "+ P.I.C.K.Y. Planner", font=load_font(25, True), fill=(155, 212, 162, 255))
+    d.text((22, 168), "Focus OS • SensoryShield • Kids Mode • Custom Planner", font=load_font(14, True), fill=(224, 242, 254, 255))
 
     pills = [
         ("TRY IN BROWSER", (22, 62, 42, 240), (74, 222, 128, 255)),
-        ("FULL WINDOWS APP", (18, 48, 86, 240), (56, 189, 248, 255)),
-        ("4 COLLECTOR EDITIONS", (66, 28, 96, 240), (192, 132, 252, 255)),
+        ("WINDOWS APP", (18, 48, 86, 240), (56, 189, 248, 255)),
+        ("5 COLLECTOR COVERS", (66, 28, 96, 240), (192, 132, 252, 255)),
     ]
-    px = 28
+    px = 22
     for txt, bgc, bdc in pills:
-        pw, _ = draw_pill(d, px, 212, txt, load_font(12, True), bgc, bdc, (255, 255, 255, 255), 10, 5)
-        px += pw + 8
+        pw, _ = draw_pill(d, px, 208, txt, load_font(11, True), bgc, bdc, (255, 255, 255, 255), 9, 5)
+        px += pw + 7
 
-    # Right: 3 fanned Collector Edition cards + Full Cast! (Not just Caret!)
-    cards = [
-        (os.path.join(SHOWCASE, "edition_lost_signal.jpg"), 534, 42, 112, 198, (56, 189, 248, 220)),
-        (os.path.join(SHOWCASE, "edition_botanical.jpg"), 818, 42, 112, 198, (134, 239, 172, 220)),
-        (os.path.join(SHOWCASE, "edition_last_token.jpg"), 626, 28, 118, 214, (250, 204, 21, 225)),
-        (os.path.join(SHOWCASE, "edition_all_cast.jpg"), 718, 18, 126, 234, (0, 229, 255, 255)),
-    ]
-    for path, x, y, cw, ch, col in cards:
-        paste_rounded_card(img, path, x, y, cw, ch, radius=14, border_color=col, border_w=3)
+    # Middle: 2 Full Uncropped Collector Edition Covers in EXACT 3:4 aspect ratio (zero P.I.C.K.Y. title cutoff!)
+    # 132x176 (3:4) behind + 144x192 (3:4) in front
+    paste_contain_card(
+        img, os.path.join(SHOWCASE, "edition_kaiju.jpg"),
+        476, 20, 132, 176,
+        radius=12, bg_color=(245, 239, 225, 255), border_color=(251, 146, 60, 235), border_w=3,
+    )
+    paste_contain_card(
+        img, os.path.join(SHOWCASE, "edition_all_cast.jpg"),
+        544, 68, 144, 192,
+        radius=12, bg_color=(245, 239, 225, 255), border_color=(0, 229, 255, 255), border_w=3,
+    )
 
+    # Right: 2 Crisp Live Inside-Planner Previews (Loaded Cover Studio + Opened Month Spread)
+    paste_contain_card(
+        img, os.path.join(SHOWCASE, "preview_picky_cover_live.jpg"),
+        704, 16, 238, 118,
+        radius=11, bg_color=(226, 232, 220, 255), border_color=(134, 239, 172, 245), border_w=2,
+    )
+    paste_contain_card(
+        img, os.path.join(SHOWCASE, "preview_picky_month_live.jpg"),
+        704, 146, 238, 118,
+        radius=11, bg_color=(226, 232, 220, 255), border_color=(192, 132, 252, 245), border_w=2,
+    )
     d = ImageDraw.Draw(img)
+    # Crisp tiny labels in top-left of the 2 live inside previews
+    draw_pill(d, 710, 110, "LIVE COVER STUDIO", load_font(9, True), (10, 24, 34, 230), (134, 239, 172, 235), (220, 252, 231, 255), 6, 2)
+    draw_pill(d, 710, 240, "OPEN MONTH SPREAD", load_font(9, True), (24, 14, 44, 230), (192, 132, 252, 235), (243, 232, 255, 255), 6, 2)
+
     d.rounded_rectangle([3, 3, w - 4, h - 4], radius=16, outline=(0, 229, 255, 110), width=2)
 
     out = os.path.join(OUT_DIR, "01_itchio_banner_960x280.png")
@@ -285,12 +326,12 @@ def build_cover_630x500():
     d.rounded_rectangle([bx + 2, by + 2, bx + 20, by + bh - 2], radius=14, fill=(104, 148, 112, 255))
     d.rectangle([bx + 12, by + 2, bx + 20, by + bh - 2], fill=(104, 148, 112, 255))
 
-    # Collector Artwork window inside the P.I.C.K.Y. hardcover!
-    paste_rounded_card(
+    # Collector Artwork window inside the P.I.C.K.Y. hardcover (exact 3:4 uncropped so P.I.C.K.Y. title is 100% intact!)
+    paste_contain_card(
         img,
         os.path.join(SHOWCASE, "edition_all_cast.jpg"),
-        bx + 26, by + 12, bw - 36, 178,
-        radius=12, border_color=(122, 158, 126, 220), border_w=2, top_anchor=True,
+        bx + 44, by + 10, 136, 182,
+        radius=12, bg_color=(244, 247, 242, 255), border_color=(122, 158, 126, 235), border_w=2,
     )
 
     # P.I.C.K.Y. Planner title plate inside the hardcover bottom
@@ -317,32 +358,58 @@ def build_cover_630x500():
 
 
 def build_showcase_01_editions():
+    """Showcase 01: 2 Full Uncropped Collector Edition Covers + 2 Large Live Inside-Planner Previews
+    (Loaded Cover Studio + Opened 2-Page Month Spread) showing instant customization right off the bat!"""
     w, h = 1280, 720
     img = clean_circuit_canvas(w, h, dark_alpha=182)
     d = ImageDraw.Draw(img)
-    draw_pill(d, 44, 26, "P.I.C.K.Y. PLANNER • COLLECTOR EDITIONS INCLUDED", load_font(15, True), (16, 56, 42, 235), (74, 222, 128, 240), (187, 247, 208, 255))
-    d.text((44, 68), "4 Collector Planner Editions — Personalize It, Change It, Keep it You", font=load_font(34, True), fill=(255, 255, 255, 255))
+    draw_pill(d, 44, 22, "P.I.C.K.Y. PLANNER • COLLECTOR COVERS & LIVE INSIDE PREVIEWS", load_font(15, True), (16, 56, 42, 235), (74, 222, 128, 240), (187, 247, 208, 255))
+    d.text((44, 64), "Customize Covers, Colors, Tabs & Monthly Spreads — Keep it You", font=load_font(33, True), fill=(255, 255, 255, 255))
 
-    editions = [
-        ("edition_kaiju.jpg", "After-School Kaiju", "Mistakes are Magic • Ren, Mina & Caret", (251, 146, 60, 235)),
-        ("edition_lost_signal.jpg", "Lost Signal Club", "Find Your Signal • Micah & Kit", (56, 189, 248, 235)),
-        ("edition_last_token.jpg", "Last Token League", "Level Up Your Day • Luz & Nico", (250, 204, 21, 235)),
-        ("edition_botanical.jpg", "Botanical Expedition", "Nurture Your Growth • Greenhouse Studio", (74, 222, 128, 235)),
+    # LEFT HALF: 2 Full-Size Exact 3:4 Collector Covers (276x368 each -> ZERO P.I.C.K.Y. title cutoff!)
+    covers = [
+        ("edition_all_cast.jpg", "Charity's 411 World Cast", "All 4 Crews • 9 Original Characters", (0, 229, 255, 240)),
+        ("edition_kaiju.jpg", "After-School Kaiju", "Mistakes are Magic • Caret, Ren & Mina", (251, 146, 60, 240)),
     ]
-    card_w, card_h = 278, 430
-    gap = 26
-    start_x = (w - (card_w * 4 + gap * 3)) // 2
-    for idx, (fname, title, sub, col) in enumerate(editions):
-        x = start_x + idx * (card_w + gap)
-        y = 132
-        paste_rounded_card(img, os.path.join(SHOWCASE, fname), x, y, card_w, card_h, radius=18, border_color=col, border_w=3)
+    cw, ch = 276, 368
+    for idx, (fname, title, sub, col) in enumerate(covers):
+        x = 44 + idx * (cw + 22)
+        y = 126
+        paste_contain_card(img, os.path.join(SHOWCASE, fname), x, y, cw, ch, radius=16, bg_color=(245, 239, 225, 255), border_color=col, border_w=3)
         d = ImageDraw.Draw(img)
-        d.rounded_rectangle([x, y + card_h + 12, x + card_w, y + card_h + 98], radius=14, fill=(10, 17, 34, 235), outline=col, width=2)
-        d.text((x + 14, y + card_h + 24), title, font=load_font(20, True), fill=(255, 255, 255, 255))
-        d.text((x + 14, y + card_h + 56), sub, font=load_font(12, True), fill=(224, 242, 254, 255))
+        d.rounded_rectangle([x, y + ch + 12, x + cw, y + ch + 90], radius=14, fill=(10, 17, 34, 238), outline=col, width=2)
+        d.text((x + 14, y + ch + 22), title, font=load_font(19, True), fill=(255, 255, 255, 255))
+        d.text((x + 14, y + ch + 52), sub, font=load_font(13, True), fill=(203, 213, 225, 255))
 
+    # Bonus collector editions strip cleanly below the 2 covers
     d = ImageDraw.Draw(img)
-    d.text((44, 678), "Switch covers, color palettes, stickers & paper styles anytime inside NeuroOS & P.I.C.K.Y. Planner!", font=load_font(17, True), fill=(254, 240, 138, 255))
+    d.rounded_rectangle([44, 598, 618, 676], radius=14, fill=(14, 24, 44, 235), outline=(122, 158, 126, 220), width=2)
+    d.text((62, 608), "+ 3 More Collector Covers Included Live:", font=load_font(15, True), fill=(187, 247, 208, 255))
+    d.text((62, 636), "Lost Signal Club  •  Last Token League  •  Botanical Expedition", font=load_font(15, True), fill=(254, 240, 138, 255))
+
+    # RIGHT HALF: 2 BIG Live Inside-Planner Previews (592x262 each!)
+    rx, rw = 644, 592
+    # Preview 1: Loaded Cover Studio (shows color swatch dots, month tabs, Cover Art / Icon / Customize buttons!)
+    paste_contain_card(
+        img, os.path.join(SHOWCASE, "preview_picky_cover_live.jpg"),
+        rx, 126, rw, 242,
+        radius=16, bg_color=(226, 232, 220, 255), border_color=(74, 222, 128, 240), border_w=3,
+    )
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([rx, 374, rx + rw, 408], radius=10, fill=(10, 26, 24, 238), outline=(74, 222, 128, 220), width=2)
+    d.text((rx + 14, 381), "LIVE COVER STUDIO: 1-Tap Color Rail, Cover Art, Icon, Month Tabs & Themes", font=load_font(14, True), fill=(220, 252, 231, 255))
+
+    # Preview 2: Opened 2-Page Month Spread (shows live interactive calendar, goals, ink & customization!)
+    paste_contain_card(
+        img, os.path.join(SHOWCASE, "preview_picky_month_live.jpg"),
+        rx, 424, rw, 214,
+        radius=16, bg_color=(226, 232, 220, 255), border_color=(192, 132, 252, 240), border_w=3,
+    )
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([rx, 644, rx + rw, 676], radius=10, fill=(24, 14, 44, 238), outline=(192, 132, 252, 220), width=2)
+    d.text((rx + 14, 650), "OPEN MONTH SPREAD: 2-Page Spiral Calendar, Stickers, Ink, Bills & PDF Intake", font=load_font(14, True), fill=(243, 232, 255, 255))
+
+    d.text((44, 688), "Try all 5 Collector Covers & open every month spread right in the browser preview above!", font=load_font(15, True), fill=(165, 243, 252, 255))
 
     out = os.path.join(OUT_DIR, "03_itchio_showcase_01_editions_1280x720.png")
     img.convert("RGB").save(out, optimize=True)
@@ -356,8 +423,8 @@ def build_showcase_02_crews():
     draw_pill(d, 44, 26, "CHARITY'S 411 WORLD • ALL 9 CHARACTERS & 4 CREWS", load_font(15, True), (58, 24, 92, 235), (192, 132, 252, 240), (243, 232, 255, 255))
     d.text((44, 68), "A Welcoming Universe Built for Different Thinking Minds", font=load_font(36, True), fill=(255, 255, 255, 255))
 
-    # Left: Full Cast Group Poster
-    paste_rounded_card(img, os.path.join(SHOWCASE, "edition_all_cast.jpg"), 44, 132, 395, 535, radius=20, border_color=(0, 229, 255, 235), border_w=3)
+    # Left: Full Cast Group Poster (exact 3:4 = 399x532 -> ZERO cutoff on P.I.C.K.Y. title!)
+    paste_contain_card(img, os.path.join(SHOWCASE, "edition_all_cast.jpg"), 44, 132, 399, 532, radius=20, bg_color=(245, 239, 225, 255), border_color=(0, 229, 255, 235), border_w=3)
 
     # Right: 4 Crew Cards with individual character portraits!
     crews = [
