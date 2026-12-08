@@ -129,40 +129,187 @@ def build_banner_960x280():
 
 
 def build_cover_630x500():
+    """2-in-1 itch.io Cover: NeuroOS Focus OS prominently on the left/main area,
+    with a spiral-bound P.I.C.K.Y. Planner (with month tabs + Collector art) tucked
+    up against the right side to clearly communicate 2 apps in 1 suite."""
     w, h = 630, 500
-    img = clean_circuit_canvas(w, h, dark_alpha=172)
+    img = clean_circuit_canvas(w, h, dark_alpha=168)
+
+    # Rich NeuroOS dual glow (electric cyan on left for NeuroOS, warm sage/violet on right for P.I.C.K.Y.)
     glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse([20, 20, 320, 320], fill=(0, 229, 255, 70))
-    gd.ellipse([300, 120, 620, 480], fill=(168, 85, 247, 70))
-    glow = glow.filter(ImageFilter.GaussianBlur(48))
+    gd.ellipse([-30, 10, 360, 380], fill=(0, 229, 255, 78))
+    gd.ellipse([210, -40, 520, 260], fill=(168, 85, 247, 58))
+    gd.ellipse([360, 140, 660, 470], fill=(122, 158, 126, 72))
+    glow = glow.filter(ImageFilter.GaussianBlur(46))
     img = Image.alpha_composite(img, glow)
 
-    # Top header with NeuroOS logo + title
+    # --- TOP BRAND HEADER ---
     if os.path.exists(LOGO_PATH):
         logo = Image.open(LOGO_PATH).convert("RGBA")
-        logo.thumbnail((84, 84), Image.Resampling.LANCZOS)
-        img.alpha_composite(logo, (26, 22))
+        logo.thumbnail((72, 72), Image.Resampling.LANCZOS)
+        img.alpha_composite(logo, (20, 16))
 
     d = ImageDraw.Draw(img)
-    d.text((124, 22), "NeuroOS + P.I.C.K.Y.", font=load_font(36, True), fill=(255, 255, 255, 255))
-    d.text((124, 68), "Charity's 411 World • 100% Offline Focus OS & Planner", font=load_font(16, True), fill=(165, 243, 252, 255))
+    d.text((104, 15), "NeuroOS", font=load_font(38, True), fill=(255, 255, 255, 255))
+    draw_pill(
+        d, 274, 24, "2-IN-1 SUITE",
+        load_font(13, True),
+        (16, 56, 78, 240), (0, 229, 255, 255), (165, 243, 252, 255),
+        pad_x=11, pad_y=4,
+    )
+    draw_pill(
+        d, 398, 24, "+ P.I.C.K.Y. PLANNER",
+        load_font(13, True),
+        (24, 62, 42, 240), (134, 239, 172, 245), (220, 252, 231, 255),
+        pad_x=11, pad_y=4,
+    )
+    d.text((104, 62), "Charity's 411 World • Offline Focus OS & All-in-One Planner", font=load_font(15, True), fill=(186, 230, 253, 255))
 
-    # Showcase fan of all 4 editions + center full cast poster!
-    cards = [
-        (os.path.join(SHOWCASE, "edition_kaiju.jpg"), 28, 134, 146, 232, (251, 146, 60, 220)),
-        (os.path.join(SHOWCASE, "edition_botanical.jpg"), 456, 134, 146, 232, (134, 239, 172, 220)),
-        (os.path.join(SHOWCASE, "edition_lost_signal.jpg"), 126, 120, 152, 248, (56, 189, 248, 225)),
-        (os.path.join(SHOWCASE, "edition_last_token.jpg"), 352, 120, 152, 248, (250, 204, 21, 225)),
-        (os.path.join(SHOWCASE, "edition_all_cast.jpg"), 225, 108, 180, 274, (0, 229, 255, 255)),
+    # --- LEFT / MAIN (~64%): AUTHENTIC NEUROOS DESKTOP UI MOCKUP ---
+    wx, wy, ww, wh = 20, 102, 390, 318
+    # Soft glow shadow behind NeuroOS window
+    wsh = Image.new("RGBA", (ww + 24, wh + 24), (0, 0, 0, 0))
+    ImageDraw.Draw(wsh).rounded_rectangle([12, 12, ww + 12, wh + 12], radius=18, fill=(0, 0, 0, 165))
+    wsh = wsh.filter(ImageFilter.GaussianBlur(8))
+    img.alpha_composite(wsh, (wx - 12, wy - 8))
+
+    d = ImageDraw.Draw(img)
+    # Main dark NeuroOS window container
+    d.rounded_rectangle([wx, wy, wx + ww, wy + wh], radius=18, fill=(8, 13, 26, 245), outline=(0, 229, 255, 225), width=2)
+    # Subtle window top bar
+    d.rounded_rectangle([wx + 2, wy + 2, wx + ww - 2, wy + 28], radius=16, fill=(13, 21, 40, 250))
+    d.rectangle([wx + 2, wy + 18, wx + ww - 2, wy + 28], fill=(13, 21, 40, 250))
+    for i, dot_col in enumerate([(248, 113, 113, 230), (250, 204, 21, 230), (74, 222, 128, 230)]):
+        dx = wx + 14 + i * 14
+        d.ellipse([dx, wy + 10, dx + 8, wy + 18], fill=dot_col)
+    d.text((wx + 60, wy + 7), "NEUROOS • ADAPTIVE FOCUS OS", font=load_font(11, True), fill=(125, 211, 252, 255))
+
+    # Left dark icon rail (matches real NeuroOS sidebar!)
+    rail_x, rail_y, rail_w = wx + 8, wy + 34, 46
+    d.rounded_rectangle([rail_x, rail_y, rail_x + rail_w, wy + wh - 10], radius=12, fill=(12, 18, 34, 245), outline=(30, 58, 92, 200), width=1)
+    nav_icons = [
+        ("app/src/main/res/drawable/neuro_nav_home.png", True),
+        ("app/src/main/res/drawable/neuro_nav_plan.png", False),
+        ("app/src/main/res/drawable/neuro_nav_focus.png", False),
+        ("app/src/main/res/drawable/neuro_nav_sensory.png", False),
+        ("app/src/main/res/drawable/neuro_nav_rewards.png", False),
     ]
-    for path, x, y, cw, ch, col in cards:
-        paste_rounded_card(img, path, x, y, cw, ch, radius=14, border_color=col, border_w=3)
+    iy = rail_y + 12
+    for icon_path, active in nav_icons:
+        if active:
+            d = ImageDraw.Draw(img)
+            d.ellipse([rail_x + 6, iy - 3, rail_x + 40, iy + 31], fill=(14, 116, 144, 220), outline=(0, 229, 255, 255), width=2)
+        if os.path.exists(icon_path):
+            ic = Image.open(icon_path).convert("RGBA")
+            ic.thumbnail((24, 24), Image.Resampling.LANCZOS)
+            img.alpha_composite(ic, (rail_x + 11, iy + 2))
+        iy += 52
 
+    # Main NeuroOS content area inside window (to the right of sidebar rail)
+    cx = rail_x + rail_w + 10
+    cw = wx + ww - cx - 34  # leave slight breathing space where P.I.C.K.Y. tucks up on the right
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([24, 398, 606, 478], radius=16, fill=(10, 17, 34, 232), outline=(122, 158, 126, 215), width=2)
-    d.text((44, 408), "Browser Preview + Full Windows Desktop App", font=load_font(20, True), fill=(254, 240, 138, 255))
-    d.text((44, 440), "4 Collector Editions • 9 Characters • Smart Local PDF Intake • Kids Safe Mode", font=load_font(14, True), fill=(224, 242, 254, 255))
+    d.text((cx, wy + 36), "Today • Calm Default", font=load_font(18, True), fill=(255, 255, 255, 255))
+    draw_pill(d, cx + 194, wy + 37, "READY", load_font(10, True), (16, 62, 56, 235), (52, 211, 153, 220), (167, 243, 208, 255), 8, 3)
+
+    # Hero Priority Card (looks just like live NeuroOS Today card!)
+    py1 = wy + 66
+    d.rounded_rectangle([cx, py1, cx + cw, py1 + 88], radius=14, fill=(16, 24, 46, 245), outline=(168, 85, 247, 195), width=2)
+    d.text((cx + 12, py1 + 9), "CURRENT PRIORITY", font=load_font(10, True), fill=(192, 132, 252, 255))
+    d.text((cx + 12, py1 + 25), "Deep Focus Sprint • 25 min", font=load_font(15, True), fill=(255, 255, 255, 255))
+    # Bright cyan NeuroOS primary CTA button inside card
+    d.rounded_rectangle([cx + 12, py1 + 52, cx + cw - 12, py1 + 78], radius=12, fill=(0, 229, 255, 255))
+    d.text((cx + 46, py1 + 57), "Start Focus Session", font=load_font(13, True), fill=(5, 10, 22, 255))
+
+    # 2x2 Mini Feature Tiles (SensoryShield, Brain Spark, Smart PDF, Kids Mode)
+    tiles = [
+        ("SensoryShield", "Calm & Dim", (0, 229, 255, 210), (12, 42, 62, 235)),
+        ("5 Spark Games", "Earn Tokens", (250, 204, 21, 210), (52, 38, 12, 235)),
+        ("Local PDF Intake", "100% Private", (74, 222, 128, 210), (16, 52, 36, 235)),
+        ("Kids Safe Mode", "Parent Gate", (192, 132, 252, 210), (46, 22, 68, 235)),
+    ]
+    tw = (cw - 10) // 2
+    th = 58
+    ty0 = py1 + 98
+    for idx, (t_title, t_sub, bcol, bgcol) in enumerate(tiles):
+        col_i = idx % 2
+        row_i = idx // 2
+        tx = cx + col_i * (tw + 10)
+        ty = ty0 + row_i * (th + 10)
+        d.rounded_rectangle([tx, ty, tx + tw, ty + th], radius=12, fill=bgcol, outline=bcol, width=2)
+        d.text((tx + 10, ty + 11), t_title, font=load_font(13, True), fill=(255, 255, 255, 255))
+        d.text((tx + 10, ty + 32), t_sub, font=load_font(11, False), fill=(224, 242, 254, 240))
+
+    # Subtle Cyber Accent strip at bottom of NeuroOS window
+    strip_y = ty0 + th * 2 + 18
+    if strip_y + 18 < wy + wh:
+        d.text((cx + 2, strip_y), "Zero Cloud • Offline Neural Voices • Sensory-Safe", font=load_font(11, True), fill=(148, 163, 184, 255))
+
+    # --- RIGHT SIDE (~38%): P.I.C.K.Y. SPIRAL PLANNER TUCKED RIGHT UP AGAINST NEUROOS! ---
+    # Subtle second collector cover peeking behind the right side of the planner
+    paste_rounded_card(
+        img,
+        os.path.join(SHOWCASE, "edition_botanical.jpg"),
+        462, 124, 140, 272,
+        radius=14, border_color=(134, 239, 172, 210), border_w=2,
+    )
+
+    # Main P.I.C.K.Y. Hardcover Notebook resting slightly over the right edge of NeuroOS!
+    bx, by, bw, bh = 382, 114, 210, 308
+    # Drop shadow casting onto NeuroOS window (gives crisp layered 2-in-1 depth!)
+    bsh = Image.new("RGBA", (bw + 28, bh + 28), (0, 0, 0, 0))
+    ImageDraw.Draw(bsh).rounded_rectangle([14, 14, bw + 14, bh + 14], radius=18, fill=(0, 0, 0, 190))
+    bsh = bsh.filter(ImageFilter.GaussianBlur(9))
+    img.alpha_composite(bsh, (bx - 16, by - 8))
+
+    # Rainbow pastel Month Tabs peeking out the RIGHT edge of the spiral planner!
+    d = ImageDraw.Draw(img)
+    tab_colors = [
+        ("Jan", (165, 200, 245, 255)),
+        ("Feb", (196, 181, 253, 255)),
+        ("Mar", (167, 243, 208, 255)),
+        ("Apr", (253, 230, 138, 255)),
+        ("May", (254, 202, 202, 255)),
+        ("Jun", (253, 186, 116, 255)),
+    ]
+    tab_y = by + 26
+    for lbl, tcol in tab_colors:
+        d.rounded_rectangle([bx + bw - 8, tab_y, bx + bw + 22, tab_y + 34], radius=7, fill=tcol, outline=(30, 41, 59, 180), width=1)
+        d.text((bx + bw + 2, tab_y + 10), lbl, font=load_font(9, True), fill=(15, 23, 42, 255))
+        tab_y += 42
+
+    # Notebook outer sage/cream hardcover frame
+    d.rounded_rectangle([bx, by, bx + bw, by + bh], radius=18, fill=(244, 247, 242, 255), outline=(122, 158, 126, 255), width=3)
+    # Sage spine bar on left of book
+    d.rounded_rectangle([bx + 2, by + 2, bx + 20, by + bh - 2], radius=14, fill=(104, 148, 112, 255))
+    d.rectangle([bx + 12, by + 2, bx + 20, by + bh - 2], fill=(104, 148, 112, 255))
+
+    # Collector Artwork window inside the P.I.C.K.Y. hardcover!
+    paste_rounded_card(
+        img,
+        os.path.join(SHOWCASE, "edition_all_cast.jpg"),
+        bx + 26, by + 12, bw - 36, 178,
+        radius=12, border_color=(122, 158, 126, 220), border_w=2, top_anchor=True,
+    )
+
+    # P.I.C.K.Y. Planner title plate inside the hardcover bottom
+    d = ImageDraw.Draw(img)
+    d.text((bx + 54, by + 198), "P.I.C.K.Y.", font=load_font(28, True), fill=(32, 54, 40, 255))
+    d.text((bx + 36, by + 232), "2026 ALL-IN-ONE PLANNER", font=load_font(11, True), fill=(82, 118, 88, 255))
+    # Mini sage "Open My Planner" pill on the notebook cover!
+    d.rounded_rectangle([bx + 30, by + 256, bx + bw - 14, by + 286], radius=10, fill=(104, 148, 112, 255))
+    d.text((bx + 50, by + 263), "5 Collector Covers", font=load_font(12, True), fill=(255, 255, 255, 255))
+
+    # Realistic metallic silver spiral binding rings along left spine!
+    for ry in range(by + 24, by + bh - 20, 34):
+        d.ellipse([bx + 10, ry + 2, bx + 20, ry + 12], fill=(45, 55, 50, 220))
+        d.rounded_rectangle([bx - 8, ry + 3, bx + 16, ry + 11], radius=4, fill=(215, 226, 236, 255), outline=(90, 108, 122, 255), width=1)
+
+    # --- BOTTOM CALL-TO-ACTION BAR ---
+    d.rounded_rectangle([20, 434, 610, 484], radius=14, fill=(10, 17, 34, 240), outline=(0, 229, 255, 195), width=2)
+    d.text((34, 444), "Try Live in Browser + Download Full Windows Desktop", font=load_font(17, True), fill=(254, 240, 138, 255))
+    d.text((34, 464), "Focus OS • SensoryShield • P.I.C.K.Y. Planner • 4 Story Worlds • 100% Offline", font=load_font(12, True), fill=(203, 213, 225, 255))
 
     out = os.path.join(OUT_DIR, "02_itchio_cover_630x500.png")
     img.convert("RGB").save(out, optimize=True)
