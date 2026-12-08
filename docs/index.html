@@ -27,25 +27,99 @@
 
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { background-color: #050811; color: #F4F7FF; font-family: 'Inter', system-ui, sans-serif; }
-        .neon-border { border: 1px solid rgba(0, 229, 255, 0.32); }
-        .purple-border { border: 1px solid rgba(168, 85, 247, 0.38); }
+        body { background-color: #050812; color: #F4F7FF; font-family: 'Inter', system-ui, sans-serif; }
+        .neon-border { border: 1px solid rgba(0, 229, 255, 0.34); }
+        .purple-border { border: 1px solid rgba(168, 85, 247, 0.40); }
         .sage-border { border: 1px solid rgba(122, 158, 126, 0.48); }
-        .gold-border { border: 1px solid rgba(255, 215, 0, 0.38); }
-        .glass { background: rgba(11, 14, 26, 0.84); backdrop-filter: blur(12px); }
-        .btn-primary { background: linear-gradient(135deg, #00E5FF 0%, #00B8CC 100%); color: #050811; transition: all 0.25s ease; }
+        .gold-border { border: 1px solid rgba(246, 196, 83, 0.42); }
+        .glass { background: rgba(9, 14, 28, 0.82); backdrop-filter: blur(14px); }
+        .btn-primary { background: linear-gradient(135deg, #00E5FF 0%, #00B8CC 100%); color: #050812; transition: all 0.25s ease; }
         .btn-primary:hover { background: linear-gradient(135deg, #67F2FF 0%, #00E5FF 100%); transform: translateY(-2px); box-shadow: 0 0 25px rgba(0,229,255,0.5); }
         .btn-sage { background: linear-gradient(135deg, #7A9E7E 0%, #5B8260 100%); color: #ffffff; transition: all 0.25s ease; }
         .btn-sage:hover { transform: translateY(-2px); box-shadow: 0 0 24px rgba(122,158,126,0.45); }
         .card-lift { transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
         .card-lift:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); }
         .zoomable { cursor: zoom-in; }
+
+        /* Sensory-safe ambient Aurora + Neural Circuit backdrop matching charitys411world.itch.io */
+        .ambient-stage {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            background:
+                radial-gradient(ellipse 46% 52% at 6% 18%, rgba(0, 218, 255, 0.16), transparent 70%),
+                radial-gradient(ellipse 44% 50% at 94% 20%, rgba(168, 85, 247, 0.16), transparent 70%),
+                radial-gradient(ellipse 44% 48% at 8% 82%, rgba(82, 168, 130, 0.13), transparent 72%),
+                radial-gradient(ellipse 46% 50% at 92% 84%, rgba(246, 196, 83, 0.13), transparent 72%),
+                #050812;
+        }
+        .ambient-aurora-orb {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(90px);
+            opacity: 0.32;
+            animation: calmBreathe 16s ease-in-out infinite alternate;
+        }
+        .ambient-grid {
+            position: absolute;
+            inset: 0;
+            opacity: 0.14;
+            background-image:
+                radial-gradient(circle at 1px 1px, rgba(56, 189, 248, 0.45) 1px, transparent 0);
+            background-size: 46px 46px;
+            mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, transparent 32%, black 100%);
+        }
+        @keyframes calmBreathe {
+            0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.24; }
+            100% { transform: translate3d(18px, -16px, 0) scale(1.08); opacity: 0.40; }
+        }
+        body.reduced-motion .ambient-aurora-orb { animation: none !important; opacity: 0.24; }
+        @media (prefers-reduced-motion: reduce) {
+            .ambient-aurora-orb { animation: none !important; opacity: 0.24; }
+        }
     </style>
 </head>
-<body class="antialiased selection:bg-[#00E5FF] selection:text-[#050811]">
+<body class="antialiased selection:bg-[#00E5FF] selection:text-[#050812] relative">
+
+    <!-- Cohesive Ambient Aurora + Constellation Stage (matches itch.io!) -->
+    <div class="ambient-stage" aria-hidden="true">
+        <div class="ambient-aurora-orb" style="width: 480px; height: 480px; top: -110px; left: -120px; background: radial-gradient(circle, rgba(0,229,255,0.45), transparent 70%);"></div>
+        <div class="ambient-aurora-orb" style="width: 520px; height: 520px; top: 8%; right: -140px; background: radial-gradient(circle, rgba(168,85,247,0.42), transparent 70%); animation-delay: -6s;"></div>
+        <div class="ambient-aurora-orb" style="width: 460px; height: 460px; bottom: -120px; right: 6%; background: radial-gradient(circle, rgba(246,196,83,0.34), transparent 70%); animation-delay: -11s;"></div>
+        <div class="ambient-grid"></div>
+    </div>
+
+    <!-- Top Studio Header Bar -->
+    <header class="sticky top-0 z-40 border-b border-cyan-500/15 bg-[#050812]/80 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+            <a href="#" class="flex items-center gap-2.5 group">
+                <img src="logo.png" alt="Charity's 411 World emblem" class="w-8 h-8 object-contain">
+                <div>
+                    <span class="font-black text-sm md:text-base tracking-tight text-white block leading-none">Charity's 411 World</span>
+                    <span class="text-[10px] uppercase tracking-[0.16em] text-[#38BDF8] font-bold">Neurodivergent Creator Studio</span>
+                </div>
+            </a>
+            <nav class="flex flex-wrap items-center gap-3 md:gap-5 text-xs font-bold text-slate-300">
+                <a href="#creator-universe" class="hover:text-[#F6C453] transition">What I Create</a>
+                <a href="#editions" class="hover:text-[#9BC4A0] transition">Collector Editions</a>
+                <a href="#packs" class="hover:text-[#D8B4FE] transition">Sticker Worlds</a>
+                <a href="#platforms" class="hover:text-[#00E5FF] transition">Downloads</a>
+                <a href="https://charitys411world.itch.io" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full bg-cyan-500/15 text-[#38BDF8] neon-border hover:bg-cyan-500/25 transition">
+                    itch.io Studio →
+                </a>
+                <button id="motion-toggle" type="button" class="px-3 py-1.5 rounded-full bg-slate-900/90 border border-slate-700 text-slate-300 hover:border-cyan-400 hover:text-white transition" title="Toggle calm background motion">
+                    ✨ Motion: Calm
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="relative z-10">
 
     <!-- Hero Section -->
-    <section class="min-h-screen flex flex-col items-center justify-center px-6 text-center relative overflow-hidden py-14">
+    <section class="min-h-[88vh] flex flex-col items-center justify-center px-6 text-center relative overflow-hidden py-14">
         <div class="pointer-events-none absolute inset-0 opacity-25" style="background: radial-gradient(circle at 20% 20%, rgba(0,229,255,0.22), transparent 45%), radial-gradient(circle at 80% 25%, rgba(168,85,247,0.24), transparent 45%), radial-gradient(circle at 50% 85%, rgba(122,158,126,0.20), transparent 50%);"></div>
 
         <div class="relative z-10 flex flex-col items-center w-full max-w-5xl">
@@ -60,10 +134,10 @@
                 <span class="text-2xl md:text-4xl font-extrabold text-[#A855F7]">Made by us, for us.</span>
             </h1>
             <p class="text-base md:text-xl text-slate-300 max-w-3xl mb-9 font-light leading-relaxed">
-                Focused, energy-aware, sensory-safe — now with the all-in-one <strong>P.I.C.K.Y. Planner</strong>,
-                <strong>5 Live Collector Story Covers</strong>, opt-in <strong>Smart Document &amp; PDF Intake</strong>,
-                <strong>5 Calm Brain Spark Mini-Games</strong>, and <strong>Parent-Approved Kids Safe Links</strong>.
-                100% offline &amp; privacy-first.
+                Focused, energy-aware, sensory-safe — pairing <strong>NeuroOS</strong> with the all-in-one <strong>P.I.C.K.Y. Planner</strong>,
+                <strong>5 Live Collector Story Covers</strong>, a <strong>78+ Button AAC Talk Board</strong> with Caregiver Q&amp;A,
+                opt-in <strong>Smart Document &amp; PDF Intake</strong>, and <strong>5 Calm Brain Spark Mini-Games</strong>.
+                Built for adults, teens &amp; kids — 100% offline &amp; privacy-first.
             </p>
 
             <!-- Primary Action Cards: Web App, Google Play Beta, Windows/Android -->
@@ -105,6 +179,102 @@
             <p id="version-badge" class="mt-6 text-sm text-slate-400 font-mono">
                 Latest Version: 1.0.4 (Build 5) • P.I.C.K.Y. Planner 1.0.0
             </p>
+        </div>
+    </section>
+
+    <!-- Charity's 411 World: Full Creator Universe -->
+    <section id="creator-universe" class="py-16 px-6 max-w-6xl mx-auto">
+        <div class="text-center max-w-3xl mx-auto mb-10">
+            <span class="inline-block text-xs font-black uppercase tracking-[0.2em] px-4 py-1.5 rounded-full bg-amber-400/15 text-[#F6C453] gold-border mb-3">
+                Created Through the Lens of a Neurodivergent Different Thinker
+            </span>
+            <h2 class="text-3xl md:text-5xl font-black mb-3 tracking-tight">
+                Welcome to <span class="text-[#00E5FF]">Charity's 411 World</span>
+            </h2>
+            <p class="text-slate-300 text-sm md:text-base leading-relaxed">
+                What I love most is <strong>creating worlds and tools that feel made for real brains</strong> — built for
+                <strong>adults, teens, and kids alike</strong>. From accessible software and special-needs mechanics to
+                collector characters, trading cards, RPG console games, and adventures.
+            </p>
+        </div>
+
+        <!-- Cohesive Studio Flagship Showcase Banner (matches charitys411world.itch.io!) -->
+        <div class="glass rounded-3xl neon-border p-3 md:p-4 mb-8 shadow-2xl">
+            <img src="showcase/creator_universe_banner.png" alt="Charity's 411 World — Neurodivergent Creator Studio showcasing RPG and Adventure Games, Special Needs Mechanics, Planners, Character Collector Sets, and Trading Cards" loading="lazy" class="w-full rounded-2xl object-cover zoomable" data-caption="Charity's 411 World — Created Through the Lens of a Neurodivergent Different Thinker">
+        </div>
+
+        <!-- 6 Creative Craft Pillars -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div class="glass p-6 rounded-3xl border border-fuchsia-400/40 card-lift">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-2xl">🎮</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-fuchsia-500/20 text-fuchsia-300">RPG &amp; Adventure</span>
+                </div>
+                <h3 class="text-lg font-extrabold text-white mb-2">RPG Console &amp; Adventure Games</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Story-driven RPG quests, nostalgic console-style adventure mechanics, and calm arcade worlds designed with rewarding pacing instead of stressful grind.
+                </p>
+            </div>
+
+            <div class="glass p-6 rounded-3xl neon-border card-lift">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-2xl">🧩</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-cyan-500/20 text-[#00E5FF]">Accessibility-First</span>
+                </div>
+                <h3 class="text-lg font-extrabold text-white mb-2">Special Needs &amp; Sensory Mechanics</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    SensoryShield™ instant calming, a <strong>78+ Button AAC Talk Board</strong> with caregiver Q&amp;A helper, toggleable gentle motion, and low-friction executive-function design.
+                </p>
+            </div>
+
+            <div class="glass p-6 rounded-3xl sage-border card-lift">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-2xl">📓</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#7A9E7E]/25 text-[#9BC4A0]">Daily Companions</span>
+                </div>
+                <h3 class="text-lg font-extrabold text-white mb-2">Planners &amp; Focus Operating Systems</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    <strong>NeuroOS</strong> and <strong>P.I.C.K.Y. Planner</strong> — spiral-bound digital spreads, ink, stickers, local PDF intake, and offline studio neural voices with zero cloud lock-in.
+                </p>
+            </div>
+
+            <div class="glass p-6 rounded-3xl gold-border card-lift">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-2xl">✨</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-400/20 text-[#F6C453]">4 Original Crews</span>
+                </div>
+                <h3 class="text-lg font-extrabold text-white mb-2">Character Collector Sets</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    9 original characters across 4 distinct worlds — <em>After-School Kaiju</em>, <em>Last Token League</em>, <em>Lost Signal Club</em>, and <em>Sidequest Supper Club</em> — crafted for collectors of all ages.
+                </p>
+            </div>
+
+            <div class="glass p-6 rounded-3xl border border-orange-400/40 card-lift">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-2xl">🃏</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-orange-400/20 text-orange-300">Cards &amp; Tabletop</span>
+                </div>
+                <h3 class="text-lg font-extrabold text-white mb-2">Trading Cards &amp; Board Games</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Bringing digital worlds into your hands with collectible foil trading card concepts, original tabletop board games, character sets, and sensory-friendly game mechanics.
+                </p>
+            </div>
+
+            <div class="glass p-6 rounded-3xl purple-border card-lift flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-2xl">🌌</span>
+                        <span class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-purple-500/20 text-[#D8B4FE]">All Ages Studio</span>
+                    </div>
+                    <h3 class="text-lg font-extrabold text-white mb-2">Follow the Full Studio on itch.io</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Every new release — from NeuroOS &amp; P.I.C.K.Y. updates to upcoming RPGs, adventure prototypes, and collector packs — lands first on my itch.io Creator Hub.
+                    </p>
+                </div>
+                <a href="https://charitys411world.itch.io" target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-purple-500/25 hover:bg-purple-500/40 text-[#E9D5FF] font-extrabold text-xs purple-border transition">
+                    Visit charitys411world.itch.io →
+                </a>
+            </div>
         </div>
     </section>
 
@@ -451,9 +621,9 @@
                 <h2 class="text-2xl font-black text-[#A855F7]">From the Founder</h2>
             </div>
             <blockquote class="text-lg md:text-xl text-slate-200 italic leading-relaxed mb-6">
-                "NeuroOS and P.I.C.K.Y. Planner were built out of pure lived experience. It's just me—a solo neurodivergent founder—working alongside my own kids, niece, and nephew to build what meets the real-world needs of our community, one click at a time."
+                "Everything in Charity's 411 World is created through my lens as a Neurodivergent Different Thinker — working alongside my own kids, niece, and nephew. Whether I'm building sensory-safe planners, special-needs mechanics, character collector sets, trading cards, or RPG and adventure games, my goal is the same: craft worlds that respect adults, teens, and kids alike."
             </blockquote>
-            <p class="text-sm font-bold text-[#00E5FF] tracking-wide uppercase">— Charity, Founder of NeuroOS &amp; Charity's 411 World</p>
+            <p class="text-sm font-bold text-[#00E5FF] tracking-wide uppercase">— Charity, Founder &amp; Creator of Charity's 411 World</p>
         </div>
     </section>
 
@@ -476,9 +646,11 @@
         </div>
     </section>
 
+    </main>
+
     <!-- Footer -->
-    <footer class="py-12 text-center text-slate-500 text-sm border-t border-slate-900/50 space-y-2">
-        <p>&copy; 2026 Charity's 411 World of Different Thinking Apps • NeuroOS &amp; P.I.C.K.Y. Planner</p>
+    <footer class="relative z-10 py-12 text-center text-slate-500 text-sm border-t border-slate-900/60 space-y-2">
+        <p>&copy; 2026 Charity's 411 World • Different Thinking Apps, Games, Planners &amp; Collector Worlds</p>
         <p class="text-xs">
             <a href="privacy.html" class="text-[#00E5FF] hover:underline">Privacy Policy</a>
             &nbsp;•&nbsp;
@@ -486,7 +658,9 @@
             &nbsp;•&nbsp;
             <a href="./app/" class="text-[#00E5FF] hover:underline">NeuroOS (Web)</a>
             &nbsp;•&nbsp;
-            <a href="https://charitys411world.itch.io/neuroos" class="text-slate-300 hover:underline">itch.io</a>
+            <a href="https://charitys411world.itch.io" class="text-[#F6C453] hover:underline">itch.io Creator Studio</a>
+            &nbsp;•&nbsp;
+            <a href="https://charitys411world.itch.io/neuroos" class="text-slate-300 hover:underline">NeuroOS on itch.io</a>
             &nbsp;•&nbsp;
             <a href="https://github.com/Charitys411/NeuroOS" class="text-slate-400 hover:underline">GitHub</a>
         </p>
@@ -534,6 +708,22 @@
         document.getElementById('lightbox-close').addEventListener('click', closeLb);
         lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLb(); });
+
+        // 1-tap sensory motion toggle (persisted locally)
+        const motionBtn = document.getElementById('motion-toggle');
+        const applyMotion = (still) => {
+            document.body.classList.toggle('reduced-motion', still);
+            if (motionBtn) motionBtn.textContent = still ? '🌙 Motion: Still' : '✨ Motion: Calm';
+        };
+        const savedStill = localStorage.getItem('neuroos_site_still') === '1';
+        applyMotion(savedStill);
+        if (motionBtn) {
+            motionBtn.addEventListener('click', () => {
+                const nextStill = !document.body.classList.contains('reduced-motion');
+                localStorage.setItem('neuroos_site_still', nextStill ? '1' : '0');
+                applyMotion(nextStill);
+            });
+        }
     </script>
 </body>
 </html>
