@@ -44,83 +44,91 @@ fun PlannerScreen(
         else -> "14d Trial"
     }
 
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        // Top switcher between NeuroOS Energy Planner and standalone P.I.C.K.Y. Planner add-on
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            val isNeuro = selectedTab == 0
-            Surface(
-                color = if (isNeuro) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(
-                    1.dp,
-                    if (isNeuro) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable { selectedTab = 0 }
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Sleek centered switcher between NeuroOS Energy Planner and P.I.C.K.Y. Planner
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Row(
+                modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                val isNeuro = selectedTab == 0
+                Surface(
+                    color = if (isNeuro) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        if (isNeuro) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { selectedTab = 0 }
                 ) {
-                    Text(
-                        "📅 NeuroPlanner",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = if (isNeuro) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-
-            val isPicky = selectedTab == 1
-            val sageAccent = Color(0xFF7A9E7E)
-            Surface(
-                color = if (isPicky) sageAccent else MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(
-                    1.dp,
-                    if (isPicky) sageAccent else sageAccent.copy(alpha = 0.5f)
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable {
-                        selectedTab = 1
-                        speak("P.I.C.K.Y. Planner")
-                    }
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
-                ) {
-                    Text(
-                        "🌿 P.I.C.K.Y.",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = if (isPicky) Color.White else MaterialTheme.colorScheme.onSurface
-                    )
-                    Surface(
-                        color = if (isPicky) Color.White.copy(alpha = 0.22f) else sageAccent.copy(alpha = 0.16f),
-                        shape = RoundedCornerShape(8.dp)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            pickyBadge,
-                            fontSize = 10.sp,
+                            "📅 NeuroPlanner",
                             fontWeight = FontWeight.Bold,
-                            color = if (isPicky) Color.White else sageAccent,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            fontSize = 13.sp,
+                            color = if (isNeuro) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         )
+                    }
+                }
+
+                val isPicky = selectedTab == 1
+                val sageAccent = Color(0xFF7A9E7E)
+                Surface(
+                    color = if (isPicky) sageAccent else MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        if (isPicky) sageAccent else sageAccent.copy(alpha = 0.5f)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable {
+                            selectedTab = 1
+                            speak("P.I.C.K.Y. Planner")
+                        }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                    ) {
+                        Text(
+                            "🌿 P.I.C.K.Y.",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = if (isPicky) Color.White else MaterialTheme.colorScheme.onSurface
+                        )
+                        Surface(
+                            color = if (isPicky) Color.White.copy(alpha = 0.22f) else sageAccent.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                pickyBadge,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isPicky) Color.White else sageAccent,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
             }
         }
 
         if (selectedTab == 1) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .border(1.dp, Color(0xFF7A9E7E).copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+            ) {
                 PickyPlannerHost(
                     storage = storage,
                     speak = speak,

@@ -508,7 +508,7 @@ private fun PickyNotebookCover(
             // TOP DESK BAR — Unique, Clean Action Placement (Zero Bottom-Bar Crowding!)
             // =========================================================================
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.widthIn(max = 1140.dp).fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -796,10 +796,12 @@ private fun PickyNotebookCover(
                     // WIDE / NORMAL CLOSED NOTEBOOK (with Left Floating Swatch Rail on Wide
                     // OR Side-by-Side Live Customizer Panel when Customize Mode is Active!)
                     // -----------------------------------------------------------------
+                    // Keep a crisp, vertical hardcover notebook proportion (~0.75 aspect ratio) so it never looks squished/stretched on wide monitors
+                    val idealBookW = (centerH * 0.76f).coerceIn(340.dp, 450.dp)
                     val notebookW = when {
-                        showPersonalizeBox && isWideDesk -> (centerW * 0.48f).coerceIn(360.dp, 500.dp)
-                        isWideDesk -> (centerW * 0.62f).coerceIn(420.dp, 560.dp)
-                        else -> centerW.coerceAtMost(500.dp)
+                        showPersonalizeBox && isWideDesk -> minOf(idealBookW, (centerW * 0.46f).coerceIn(340.dp, 440.dp))
+                        isWideDesk -> minOf(idealBookW, (centerW * 0.56f).coerceIn(360.dp, 450.dp))
+                        else -> centerW.coerceAtMost(440.dp)
                     }
                     val bannerH: Dp = when {
                         activeCover?.isCharacterPortrait == true -> (centerH * 0.27f).coerceIn(96.dp, 188.dp)
@@ -1204,16 +1206,18 @@ private fun PickyNotebookCover(
                                                 if (showFeatureChips) {
                                                     Row(
                                                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                                                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
                                                     ) {
-                                                        listOf("📅 Calendar", "📋 To-Do's", "🎯 Goals", "🌿 Trackers", "📝 Notes", "🎨 Stickers").forEach { chip ->
+                                                        listOf("Calendar", "To-Do's", "Goals", "Trackers", "Notes", "Stickers").forEach { chip ->
                                                             Surface(
-                                                                color = accentMain.copy(alpha = 0.12f),
-                                                                shape = RoundedCornerShape(8.dp)
+                                                                color = accentMain.copy(alpha = 0.13f),
+                                                                shape = RoundedCornerShape(8.dp),
+                                                                border = BorderStroke(0.8.dp, accentMain.copy(alpha = 0.25f))
                                                             ) {
                                                                 Text(
-                                                                    chip,
+                                                                    "• $chip",
                                                                     fontSize = 10.sp,
+                                                                    fontWeight = FontWeight.SemiBold,
                                                                     color = inkPrimary,
                                                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                                                 )
@@ -1949,8 +1953,13 @@ private fun PickyNotebookWorkspace(
                 currentSection == PickySection.Weekly ||
                 currentSection == PickySection.Daily
 
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
             Column(
                 modifier = Modifier
+                    .widthIn(max = 1280.dp)
                     .fillMaxSize()
                     .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)
             ) {
@@ -2514,6 +2523,7 @@ private fun PickyNotebookWorkspace(
                         }
                     }
                 }
+            }
             }
         } else {
             // =========================================================================

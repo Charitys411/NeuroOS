@@ -20,4 +20,6 @@ docs/tour.mp4
 tools/butler/
 tools/voice_bundle/
 *.msix
+# Private internal business & family planning documents (never push publicly)
+business_docs/
 
