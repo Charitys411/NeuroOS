@@ -439,9 +439,37 @@ object PickyDefaults {
         PickyMoodCover(
             id = "charity-411-world", name = "Charity's 411 World Cast", theme = "Charity's 411", icon = "🌟",
             quote = "Four worlds, nine thinkers, endless ways to shine.", startHex = 0xFF5D9B9B, endHex = 0xFFC87D55,
-            drawableKey = "picky_cover_411_world", isPro = true,
-            credit = "Charity's 411 World — Original Art",
+            drawableKey = "picky_cover_411_world", isPro = false,
+            credit = "Charity's 411 World — All-in-One Cast Edition",
             paletteHexes = listOf(0xFF5D9B9B, 0xFFC87D55, 0xFFE8C89B, 0xFF2D4B54)
+        ),
+        PickyMoodCover(
+            id = "edition-after-school-kaiju", name = "After-School Kaiju Edition", theme = "Charity's 411", icon = "🦖",
+            quote = "Mistakes are Magic • Every Small Win Counts.", startHex = 0xFFE5A93C, endHex = 0xFFC55A45,
+            drawableKey = "picky_cover_after_school_kaiju", isPro = false,
+            credit = "Charity's 411 World — After-School Kaiju",
+            paletteHexes = listOf(0xFFC55A45, 0xFFE5A93C, 0xFFF5EFE1, 0xFF2B4C7E)
+        ),
+        PickyMoodCover(
+            id = "edition-lost-signal", name = "Lost Signal Club Edition", theme = "Charity's 411", icon = "📻",
+            quote = "Listen Closely • Find Your Own Signal • Stay Curious.", startHex = 0xFF286F7A, endHex = 0xFFE0A93B,
+            drawableKey = "picky_cover_lost_signal", isPro = false,
+            credit = "Charity's 411 World — Lost Signal Club",
+            paletteHexes = listOf(0xFF286F7A, 0xFFE0A93B, 0xFFBA4B36, 0xFF556B42)
+        ),
+        PickyMoodCover(
+            id = "edition-last-token", name = "Last Token League Edition", theme = "Charity's 411", icon = "🕹️",
+            quote = "Level Up Your Day • Focus & Follow Through.", startHex = 0xFF2B4C7E, endHex = 0xFFB82A2B,
+            drawableKey = "picky_cover_last_token", isPro = false,
+            credit = "Charity's 411 World — Last Token League",
+            paletteHexes = listOf(0xFF2B4C7E, 0xFFE5A93C, 0xFFC65A45, 0xFFB82A2B)
+        ),
+        PickyMoodCover(
+            id = "edition-botanical-expedition", name = "Botanical Expedition Edition", theme = "Charity's 411", icon = "🪴",
+            quote = "Nurture Your Growth • Plant the Seeds • Bloom Day by Day.", startHex = 0xFF5D8A5E, endHex = 0xFFD27B3B,
+            drawableKey = "picky_cover_botanical_expedition", isPro = false,
+            credit = "Charity's 411 World — Botanical Expedition",
+            paletteHexes = listOf(0xFF5D8A5E, 0xFFD27B3B, 0xFFE8C87A, 0xFF2D4A35)
         ),
         PickyMoodCover(
             id = "cozy-lofi-desk", name = "Cozy Lo-Fi Study", theme = "Cozy", icon = "☕",

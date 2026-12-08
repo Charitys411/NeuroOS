@@ -61,6 +61,10 @@ import com.neuroos.shared.resources.picky_char_mina_park
 import com.neuroos.shared.resources.picky_char_nico_reyes
 import com.neuroos.shared.resources.picky_char_ren_park
 import com.neuroos.shared.resources.picky_cover_411_world
+import com.neuroos.shared.resources.picky_cover_after_school_kaiju
+import com.neuroos.shared.resources.picky_cover_botanical_expedition
+import com.neuroos.shared.resources.picky_cover_last_token
+import com.neuroos.shared.resources.picky_cover_lost_signal
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -91,6 +95,10 @@ internal fun pickyBundledDrawable(key: String?): DrawableResource? = when (key) 
     "picky_char_nico_reyes" -> Res.drawable.picky_char_nico_reyes
     "picky_char_ren_park" -> Res.drawable.picky_char_ren_park
     "picky_cover_411_world" -> Res.drawable.picky_cover_411_world
+    "picky_cover_after_school_kaiju" -> Res.drawable.picky_cover_after_school_kaiju
+    "picky_cover_lost_signal" -> Res.drawable.picky_cover_lost_signal
+    "picky_cover_last_token" -> Res.drawable.picky_cover_last_token
+    "picky_cover_botanical_expedition" -> Res.drawable.picky_cover_botanical_expedition
     else -> null
 }
 

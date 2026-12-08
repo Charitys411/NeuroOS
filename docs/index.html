@@ -7,139 +7,417 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body { background-color: #050811; color: #F4F7FF; font-family: 'Inter', system-ui, sans-serif; }
-        .neon-border { border: 1px solid rgba(0, 229, 255, 0.3); }
-        .purple-border { border: 1px solid rgba(168, 85, 247, 0.35); }
-        .sage-border { border: 1px solid rgba(122, 158, 126, 0.45); }
-        .glass { background: rgba(11, 14, 26, 0.82); backdrop-filter: blur(12px); }
+        .neon-border { border: 1px solid rgba(0, 229, 255, 0.32); }
+        .purple-border { border: 1px solid rgba(168, 85, 247, 0.38); }
+        .sage-border { border: 1px solid rgba(122, 158, 126, 0.48); }
+        .gold-border { border: 1px solid rgba(255, 215, 0, 0.38); }
+        .glass { background: rgba(11, 14, 26, 0.84); backdrop-filter: blur(12px); }
         .btn-primary { background: linear-gradient(135deg, #00E5FF 0%, #00B8CC 100%); color: #050811; transition: all 0.25s ease; }
         .btn-primary:hover { background: linear-gradient(135deg, #67F2FF 0%, #00E5FF 100%); transform: translateY(-2px); box-shadow: 0 0 25px rgba(0,229,255,0.5); }
         .btn-sage { background: linear-gradient(135deg, #7A9E7E 0%, #5B8260 100%); color: #ffffff; transition: all 0.25s ease; }
         .btn-sage:hover { transform: translateY(-2px); box-shadow: 0 0 24px rgba(122,158,126,0.45); }
+        .card-lift { transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
+        .card-lift:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); }
+        .zoomable { cursor: zoom-in; }
     </style>
 </head>
 <body class="antialiased selection:bg-[#00E5FF] selection:text-[#050811]">
 
     <!-- Hero Section -->
-    <section class="min-h-screen flex flex-col items-center justify-center px-6 text-center relative overflow-hidden py-16">
-        <div class="mb-6 p-5 glass rounded-3xl neon-border shadow-2xl">
-            <img src="logo.png" alt="NeuroOS Logo" class="w-28 h-28 object-contain">
+    <section class="min-h-screen flex flex-col items-center justify-center px-6 text-center relative overflow-hidden py-14">
+        <div class="pointer-events-none absolute inset-0 opacity-25" style="background: radial-gradient(circle at 20% 20%, rgba(0,229,255,0.22), transparent 45%), radial-gradient(circle at 80% 25%, rgba(168,85,247,0.24), transparent 45%), radial-gradient(circle at 50% 85%, rgba(122,158,126,0.20), transparent 50%);"></div>
+
+        <div class="relative z-10 flex flex-col items-center w-full max-w-5xl">
+            <div class="mb-5 p-4 glass rounded-3xl neon-border shadow-2xl">
+                <img src="logo.png" alt="NeuroOS Logo" class="w-24 h-24 md:w-28 md:h-28 object-contain">
+            </div>
+            <p class="text-xs uppercase tracking-[0.22em] text-[#9BC4A0] font-bold mb-3">
+                Charity's 411 World of Different Thinking Apps
+            </p>
+            <h1 class="text-4xl md:text-6xl font-black mb-4 tracking-tight leading-tight">
+                NeuroOS: <span class="text-[#00E5FF]">The Neurodivergent OS</span><br>
+                <span class="text-2xl md:text-4xl font-extrabold text-[#A855F7]">Made by us, for us.</span>
+            </h1>
+            <p class="text-base md:text-xl text-slate-300 max-w-3xl mb-9 font-light leading-relaxed">
+                Focused, energy-aware, sensory-safe — now with the all-in-one <strong>P.I.C.K.Y. Planner</strong>,
+                <strong>5 Live Collector Story Covers</strong>, opt-in <strong>Smart Document &amp; PDF Intake</strong>,
+                <strong>5 Calm Brain Spark Mini-Games</strong>, and <strong>Parent-Approved Kids Safe Links</strong>.
+                100% offline &amp; privacy-first.
+            </p>
+
+            <!-- Primary Action Cards: Web App, Google Play Beta, Windows/Android -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-4xl justify-center items-stretch text-left">
+                <div class="glass p-5 rounded-2xl sage-border flex flex-col justify-between gap-2.5">
+                    <a href="./app/?open=picky" class="btn-sage px-5 py-3.5 rounded-xl font-black text-base text-center block">
+                        🌿 Launch P.I.C.K.Y. Planner
+                    </a>
+                    <a href="./app/" class="text-xs font-bold text-[#9BC4A0] hover:text-white text-center underline underline-offset-4 transition">
+                        🌐 Or open full NeuroOS Home →
+                    </a>
+                    <p class="text-xs text-slate-400 text-center">
+                        <strong>Instant Browser Preview:</strong> Try all 5 Charity's 411 World covers live right in your browser!
+                    </p>
+                </div>
+
+                <div class="glass p-5 rounded-2xl purple-border flex flex-col justify-between">
+                    <a href="https://play.google.com/apps/testing/com.neuroos.app" target="_blank" rel="noopener noreferrer" class="bg-[#A855F7] hover:bg-[#B568F8] text-black px-5 py-3.5 rounded-xl font-black text-base text-center shadow-[0_0_20px_rgba(168,85,247,0.4)] transition block">
+                        ▶ Join Google Play Beta
+                    </a>
+                    <p class="text-xs text-slate-400 mt-3 text-center">
+                        <strong>Official Android Beta:</strong> Opt-in on Google Play for automatic updates and Early Founder perks.
+                    </p>
+                </div>
+
+                <div class="glass p-5 rounded-2xl neon-border flex flex-col justify-between">
+                    <a href="https://charitys411world.itch.io/neuroos" target="_blank" rel="noopener noreferrer" class="btn-primary px-5 py-3.5 rounded-xl font-black text-base text-center shadow-[0_0_20px_rgba(0,229,255,0.3)] block">
+                        💻 Download on itch.io
+                    </a>
+                    <a href="#platforms" class="text-xs font-bold text-[#00E5FF] hover:text-white text-center underline underline-offset-4 mt-2 transition">
+                        Compare Web Preview vs. Desktop →
+                    </a>
+                    <p class="text-xs text-slate-400 mt-1.5 text-center">
+                        <strong>Windows Desktop:</strong> Offline neural voices, local hard-drive vault &amp; PDF auto-intake.
+                    </p>
+                </div>
+            </div>
+
+            <p id="version-badge" class="mt-6 text-sm text-slate-400 font-mono">
+                Latest Version: 1.0.4 (Build 5) • P.I.C.K.Y. Planner 1.0.0
+            </p>
         </div>
-        <p class="text-xs uppercase tracking-[0.22em] text-[#7A9E7E] font-bold mb-3">
-            Charity's 411 World of Different Thinking Apps
-        </p>
-        <h1 class="text-4xl md:text-6xl font-black mb-4 tracking-tight leading-tight">
-            NeuroOS: <span class="text-[#00E5FF]">The Neurodivergent OS</span><br>
-            <span class="text-2xl md:text-4xl font-extrabold text-[#A855F7]">Made by us, for us.</span>
-        </h1>
-        <p class="text-lg md:text-2xl text-slate-300 max-w-3xl mb-10 font-light leading-relaxed">
-            Focused, energy-aware, sensory-safe — now with the all-in-one <strong>P.I.C.K.Y. Planner</strong>,
-            opt-in <strong>Smart Document &amp; PDF Intake</strong>, <strong>5 Calm Brain Spark Mini-Games</strong>,
-            and <strong>Parent-Approved Kids Safe Links</strong>. 100% offline &amp; privacy-first.
-        </p>
-
-        <!-- Primary Action Cards: Web App, Google Play Beta, Windows/Android -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-4xl justify-center items-stretch text-left">
-            <div class="glass p-5 rounded-2xl sage-border flex flex-col justify-between gap-2.5">
-                <a href="./app/?open=picky" class="btn-sage px-5 py-3.5 rounded-xl font-black text-base text-center block">
-                    🌿 Launch P.I.C.K.Y. Planner
-                </a>
-                <a href="./app/" class="text-xs font-bold text-[#9BC4A0] hover:text-white text-center underline underline-offset-4 transition">
-                    🌐 Or open full NeuroOS Home →
-                </a>
-                <p class="text-xs text-slate-400 text-center">
-                    <strong>Instant Browser Access:</strong> Opens straight into P.I.C.K.Y. Planner (with full NeuroOS sidebar) — auto-updated on every release!
-                </p>
-            </div>
-
-            <div class="glass p-5 rounded-2xl purple-border flex flex-col justify-between">
-                <a href="https://play.google.com/apps/testing/com.neuroos.app" target="_blank" rel="noopener noreferrer" class="bg-[#A855F7] hover:bg-[#B568F8] text-black px-5 py-3.5 rounded-xl font-black text-base text-center shadow-[0_0_20px_rgba(168,85,247,0.4)] transition block">
-                    ▶ Join Google Play Beta
-                </a>
-                <p class="text-xs text-slate-400 mt-3 text-center">
-                    <strong>Official Android Beta:</strong> Opt-in on Google Play for automatic updates and Early Founder perks.
-                </p>
-            </div>
-
-            <div class="glass p-5 rounded-2xl neon-border flex flex-col justify-between">
-                <a href="#platforms" class="btn-primary px-5 py-3.5 rounded-xl font-black text-base text-center shadow-[0_0_20px_rgba(0,229,255,0.3)] block">
-                    💻 Windows &amp; Direct APK
-                </a>
-                <p class="text-xs text-slate-400 mt-3 text-center">
-                    <strong>Desktop &amp; Mobile:</strong> Offline Windows apps (NeuroOS + standalone P.I.C.K.Y. Planner) and direct Android installs.
-                </p>
-            </div>
-        </div>
-
-        <p id="version-badge" class="mt-6 text-sm text-slate-400 font-mono">
-            Latest Version: 1.0.4 (Build 5) • P.I.C.K.Y. Planner 1.0.0
-        </p>
     </section>
 
-    <!-- Core Pillars + Drop 4 Highlights -->
+    <!-- Collector P.I.C.K.Y. Planner Editions Gallery -->
+    <section id="editions" class="py-16 px-6 max-w-6xl mx-auto">
+        <div class="text-center max-w-3xl mx-auto mb-10">
+            <span class="inline-block text-xs font-black uppercase tracking-[0.2em] px-4 py-1.5 rounded-full bg-[#7A9E7E]/20 text-[#9BC4A0] sage-border mb-3">
+                Live Inside P.I.C.K.Y. Planner
+            </span>
+            <h2 class="text-3xl md:text-4xl font-black mb-3">
+                Explore the <span class="text-[#9BC4A0]">Charity's 411 World</span> Collector Editions
+            </h2>
+            <p class="text-slate-300 text-sm md:text-base leading-relaxed">
+                Every mind has a different vibe — and every story crew brings its own palette, encouragement, and aesthetic.
+                Switch between all <strong>5 Collector Covers</strong> right inside P.I.C.K.Y. Planner!
+            </p>
+        </div>
+
+        <!-- Full Cast Studio Hero Banner -->
+        <div class="glass rounded-3xl purple-border overflow-hidden mb-8 grid grid-cols-1 lg:grid-cols-12 items-center">
+            <div class="lg:col-span-7 bg-[#090D18]">
+                <img src="showcase/edition_all_cast.jpg" alt="Charity's 411 World Full Cast All-in-One Studio Poster" loading="lazy" class="w-full h-full object-cover zoomable" data-caption="Charity's 411 World — Full Cast All-in-One P.I.C.K.Y. Planner Studio">
+            </div>
+            <div class="lg:col-span-5 p-7 md:p-9 space-y-4">
+                <span class="text-xs font-black uppercase tracking-[0.18em] text-[#FFD700]">4 Worlds • 9 Original Characters</span>
+                <h3 class="text-2xl md:text-3xl font-black leading-tight">
+                    More Than One Mascot — A Whole Cast Built for Different Thinkers
+                </h3>
+                <p class="text-slate-300 text-sm leading-relaxed">
+                    From <strong>Caret</strong> cheering <em>"Mistakes are Magic"</em> to <strong>Micah &amp; Kit</strong> tuning out noise,
+                    <strong>Luz &amp; Nico</strong> gamifying focus, and <strong>Leela &amp; Ivo</strong> crafting cozy wheel-height routines —
+                    your planner feels like home.
+                </p>
+                <div class="flex flex-wrap gap-3 pt-2">
+                    <a href="./app/?open=picky" class="btn-sage px-5 py-3 rounded-xl font-black text-sm">
+                        🌿 Try All 5 Covers in Browser →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4 Collector Edition Posters -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="glass rounded-3xl border border-amber-400/40 overflow-hidden card-lift flex flex-col">
+                <img src="showcase/edition_kaiju.jpg" alt="After-School Kaiju Collector Edition P.I.C.K.Y. Planner" loading="lazy" class="w-full aspect-[4/5] object-cover zoomable" data-caption="After-School Kaiju Edition — Mistakes are Magic (Caret, Ren Park & Mina Park)">
+                <div class="p-5 flex-1 flex flex-col justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-black uppercase tracking-wider text-amber-300">After-School Kaiju</span>
+                        <h3 class="text-lg font-extrabold mt-0.5">Mistakes are Magic</h3>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                            Starring <strong>Caret, Ren &amp; Mina Park</strong>. Warm sketchbook tones for spiral spreads, custom stickers &amp; doodle ink.
+                        </p>
+                    </div>
+                    <a href="./app/?open=picky" class="text-xs font-bold text-amber-300 hover:text-white underline underline-offset-4">
+                        Try this cover live →
+                    </a>
+                </div>
+            </div>
+
+            <div class="glass rounded-3xl border border-cyan-400/40 overflow-hidden card-lift flex flex-col">
+                <img src="showcase/edition_lost_signal.jpg" alt="Lost Signal Club Collector Edition P.I.C.K.Y. Planner" loading="lazy" class="w-full aspect-[4/5] object-cover zoomable" data-caption="Lost Signal Club Edition — Find Your Own Signal (Micah Bell & Kit Doyle)">
+                <div class="p-5 flex-1 flex flex-col justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-black uppercase tracking-wider text-[#00E5FF]">Lost Signal Club</span>
+                        <h3 class="text-lg font-extrabold mt-0.5">Find Your Own Signal</h3>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                            Starring <strong>Micah Bell &amp; Kit Doyle</strong>. Retro teal &amp; amber tones paired with SensoryShield™ calm audio &amp; clarity.
+                        </p>
+                    </div>
+                    <a href="./app/?open=picky" class="text-xs font-bold text-[#00E5FF] hover:text-white underline underline-offset-4">
+                        Try this cover live →
+                    </a>
+                </div>
+            </div>
+
+            <div class="glass rounded-3xl border border-fuchsia-400/40 overflow-hidden card-lift flex flex-col">
+                <img src="showcase/edition_last_token.jpg" alt="Last Token League Collector Edition P.I.C.K.Y. Planner" loading="lazy" class="w-full aspect-[4/5] object-cover zoomable" data-caption="Last Token League Edition — Level Up Your Day (Luz Ramos & Nico Reyes)">
+                <div class="p-5 flex-1 flex flex-col justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-black uppercase tracking-wider text-fuchsia-300">Last Token League</span>
+                        <h3 class="text-lg font-extrabold mt-0.5">Level Up Your Day</h3>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                            Starring <strong>Luz Ramos &amp; Nico Reyes</strong>. Arcade energy paired with TimeAnchor focus timers &amp; 5 Brain Spark mini-games.
+                        </p>
+                    </div>
+                    <a href="./app/?open=picky" class="text-xs font-bold text-fuchsia-300 hover:text-white underline underline-offset-4">
+                        Try this cover live →
+                    </a>
+                </div>
+            </div>
+
+            <div class="glass rounded-3xl sage-border overflow-hidden card-lift flex flex-col">
+                <img src="showcase/edition_botanical.jpg" alt="Botanical Expedition Collector Edition P.I.C.K.Y. Planner" loading="lazy" class="w-full aspect-[4/5] object-cover zoomable" data-caption="Botanical Expedition Edition — Nurture Your Growth, Bloom Day by Day">
+                <div class="p-5 flex-1 flex flex-col justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-black uppercase tracking-wider text-[#9BC4A0]">Botanical Expedition</span>
+                        <h3 class="text-lg font-extrabold mt-0.5">Bloom Day by Day</h3>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                            Pressed-leaf sage &amp; field-journal warmth for peaceful daily habits, hydration, gentle pacing &amp; seasonal trackers.
+                        </p>
+                    </div>
+                    <a href="./app/?open=picky" class="text-xs font-bold text-[#9BC4A0] hover:text-white underline underline-offset-4">
+                        Try this cover live →
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Core Pillars Mapped to Charity's 411 World Crews -->
     <section class="py-16 px-6 max-w-6xl mx-auto">
-        <h2 class="text-3xl font-black mb-10 text-center">Built for Real Brains &amp; Busy Families</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="glass p-7 rounded-3xl sage-border">
-                <div class="text-4xl mb-3">🌿</div>
-                <h3 class="text-xl font-bold mb-2 text-[#9BC4A0]">P.I.C.K.Y. Planner</h3>
-                <p class="text-slate-300 text-sm leading-relaxed">
-                    <em>Personalize It. Change It. Keep it You.</em> 2-page spiral notebook spreads, monthly themes,
-                    custom stickers &amp; ink, bills, and <strong>opt-in local Smart PDF/Document Intake</strong> that turns
-                    forms &amp; confirmations into tasks, contacts, and clickable links.
+        <h2 class="text-3xl font-black mb-3 text-center">Built for Real Brains &amp; Busy Families</h2>
+        <p class="text-center text-slate-400 text-sm md:text-base max-w-2xl mx-auto mb-10">
+            Each pillar of NeuroOS + P.I.C.K.Y. Planner is designed around sensory safety, low-friction executive function, and warm visual cues.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="glass p-6 rounded-3xl sage-border">
+                <div class="text-3xl mb-3">🌿</div>
+                <span class="text-[11px] font-black uppercase tracking-wider text-amber-300">After-School Kaiju Crew</span>
+                <h3 class="text-lg font-bold mt-1 mb-2 text-[#9BC4A0]">P.I.C.K.Y. Planner &amp; PDF Intake</h3>
+                <p class="text-slate-300 text-xs leading-relaxed">
+                    2-page spiral notebook spreads, monthly themes, custom covers, stickers &amp; ink, bills tracker, and <strong>opt-in local Smart PDF/Document Intake</strong> that turns notices into tasks &amp; links.
                 </p>
             </div>
-            <div class="glass p-7 rounded-3xl neon-border">
-                <div class="text-4xl mb-3">🛡️</div>
-                <h3 class="text-xl font-bold mb-2 text-[#00E5FF]">SensoryShield™ &amp; Focus Arcade</h3>
-                <p class="text-slate-300 text-sm leading-relaxed">
-                    One-tap sensory sanctuary (grayscale, soft dimming, calm voices) paired with TimeAnchor focus
-                    sessions and <strong>5 calm Brain Spark mini-games</strong> that earn unified Spark Tokens.
+            <div class="glass p-6 rounded-3xl neon-border">
+                <div class="text-3xl mb-3">🛡️</div>
+                <span class="text-[11px] font-black uppercase tracking-wider text-[#00E5FF]">Lost Signal Club Crew</span>
+                <h3 class="text-lg font-bold mt-1 mb-2 text-[#00E5FF]">SensoryShield™ Sanctuary</h3>
+                <p class="text-slate-300 text-xs leading-relaxed">
+                    One-tap grayscale, soft screen dimming, calm voices, and uncluttered layouts built to lower visual &amp; auditory noise before overwhelm hits.
                 </p>
             </div>
-            <div class="glass p-7 rounded-3xl purple-border">
-                <div class="text-4xl mb-3">🏝️</div>
-                <h3 class="text-xl font-bold mb-2 text-[#FFD700]">Kids Mode &amp; Parent Controls</h3>
-                <p class="text-slate-300 text-sm leading-relaxed">
-                    Child-safe islands locked behind a Parent Gate, <strong>Parent-Approved Safe Links</strong> with a 1-tap
-                    approval queue, and real <strong>Reward Fulfillment Tickets</strong> linked to earned tokens.
+            <div class="glass p-6 rounded-3xl purple-border">
+                <div class="text-3xl mb-3">🕹️</div>
+                <span class="text-[11px] font-black uppercase tracking-wider text-fuchsia-300">Last Token League Crew</span>
+                <h3 class="text-lg font-bold mt-1 mb-2 text-[#D8B4FE]">TimeAnchor &amp; 5 Spark Games</h3>
+                <p class="text-slate-300 text-xs leading-relaxed">
+                    Visual focus timers paired with <strong>5 calm Brain Spark mini-games</strong> (*Spark Tap*, *Breath Bubbles*, *Pattern Spark*, *Cozy Match*, *Color Sort*) that earn unified Spark Tokens.
+                </p>
+            </div>
+            <div class="glass p-6 rounded-3xl gold-border">
+                <div class="text-3xl mb-3">🍜</div>
+                <span class="text-[11px] font-black uppercase tracking-wider text-[#FFD700]">Sidequest Supper Club Crew</span>
+                <h3 class="text-lg font-bold mt-1 mb-2 text-[#FFD700]">Cozy Routines &amp; Kids Mode</h3>
+                <p class="text-slate-300 text-xs leading-relaxed">
+                    Wheel-height accessible care checklists, child-safe islands behind a Parent Gate, <strong>Parent-Approved Safe Links</strong>, and real <strong>Reward Fulfillment Tickets</strong>.
                 </p>
             </div>
         </div>
     </section>
 
-    <!-- Multi-Platform Download Section -->
-    <section id="platforms" class="py-16 px-6 max-w-5xl mx-auto">
-        <h2 class="text-3xl font-black mb-8 text-center">Available Everywhere — 100% Offline-First</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="glass p-6 rounded-3xl sage-border space-y-3">
-                <h3 class="text-lg font-bold text-[#9BC4A0]">🌐 Web Browser</h3>
-                <p class="text-xs text-slate-300 leading-relaxed">
-                    Runs directly in Chrome, Edge, Firefox, or Safari with local browser storage — zero account needed.
-                </p>
-                <a href="./app/?open=picky" class="block text-center btn-sage font-bold py-2.5 rounded-xl text-sm">
-                    🌿 Open P.I.C.K.Y. Planner →
-                </a>
-                <a href="./app/" class="block text-center text-xs font-bold text-[#9BC4A0] hover:text-white underline underline-offset-4 pt-1">
-                    Open NeuroOS Home →
-                </a>
+    <!-- Sticker Packs, Seasonal Worlds & Retro Studio Showcase -->
+    <section id="packs" class="py-16 px-6 max-w-6xl mx-auto">
+        <div class="text-center max-w-3xl mx-auto mb-10">
+            <span class="inline-block text-xs font-black uppercase tracking-[0.2em] px-4 py-1.5 rounded-full bg-purple-500/20 text-[#D8B4FE] purple-border mb-3">
+                Stickers • Seasonal Packs • Cozy Themes
+            </span>
+            <h2 class="text-3xl md:text-4xl font-black mb-3">
+                Personalize Every Page With <span class="text-[#A855F7]">Art That Feels Like You</span>
+            </h2>
+            <p class="text-slate-300 text-sm md:text-base">
+                Tap any preview below to zoom in and explore the Charity's 411 World character sticker packs, neurodivergent mood states, seasonal expansions, and retro planner layouts.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
+            <div class="glass rounded-3xl purple-border overflow-hidden card-lift">
+                <img src="showcase/pack_character_sets.jpg" alt="Charity's 411 World Character Sticker Sets featuring all 4 crews" loading="lazy" class="w-full h-56 object-cover zoomable" data-caption="Charity's 411 World — Complete Character Sticker Sets (All 4 Crews)">
+                <div class="p-5">
+                    <h3 class="font-bold text-base text-white">Complete 4-Crew Character Sets</h3>
+                    <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                        Expressive character stickers, desk companions &amp; props from After-School Kaiju, Last Token League, Lost Signal Club &amp; Sidequest Supper Club.
+                    </p>
+                </div>
             </div>
-            <div class="glass p-6 rounded-3xl purple-border space-y-3">
-                <h3 class="text-lg font-bold text-[#A855F7]">📱 Android (Play Store)</h3>
-                <p class="text-xs text-slate-300 leading-relaxed">
-                    Join our Google Play Closed Beta for automatic updates, SensoryShield system controls, and Kids Mode.
-                </p>
-                <a href="https://play.google.com/apps/testing/com.neuroos.app" target="_blank" rel="noopener noreferrer" class="block text-center bg-[#A855F7] text-black font-bold py-2.5 rounded-xl text-sm">
-                    Join Play Beta →
-                </a>
+
+            <div class="glass rounded-3xl sage-border overflow-hidden card-lift">
+                <img src="showcase/pack_selfcare_spring.jpg" alt="Creative, Cozy Self-Care and Spring Sanctuary Character Packs" loading="lazy" class="w-full h-56 object-cover zoomable" data-caption="Creative & Self-Care Character Packs — Cozy Sanctuary, Spring Bloom & Milestone Cheer">
+                <div class="p-5">
+                    <h3 class="font-bold text-base text-white">Cozy Self-Care &amp; Spring Sanctuary</h3>
+                    <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                        Gentle recharge reminders (<em>"Low Energy Day OK"</em>), creative workshop buddies, sensory comfort meters &amp; milestone celebrations.
+                    </p>
+                </div>
             </div>
-            <div class="glass p-6 rounded-3xl neon-border space-y-3">
-                <h3 class="text-lg font-bold text-[#00E5FF]">💻 Windows Desktop &amp; itch.io</h3>
-                <p class="text-xs text-slate-300 leading-relaxed">
-                    Full desktop NeuroOS &amp; standalone P.I.C.K.Y. Planner with offline neural voices and local PDF inbox watching.
+
+            <div class="glass rounded-3xl gold-border overflow-hidden card-lift">
+                <img src="showcase/pack_holidays_moods.jpg" alt="Holiday Expansions, Daily Neurodivergent Mood States and Sidequest Badges" loading="lazy" class="w-full h-56 object-cover zoomable" data-caption="Holidays, Neurodivergent Mood States & Sidequest Gamer Badges">
+                <div class="p-5">
+                    <h3 class="font-bold text-base text-white">Holidays, Mood States &amp; Sidequests</h3>
+                    <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                        Festive seasonal covers, <em>"Hyperfocus Locked In"</em> &amp; <em>"Rest is Productive"</em> mood badges, Pomodoro buddies, and XP quest stickers.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="glass rounded-3xl neon-border overflow-hidden card-lift grid grid-cols-1 sm:grid-cols-5 items-center">
+                <img src="showcase/theme_retro_planner.jpg" alt="P.I.C.K.Y. Retro 2026 All-in-One Planner Layout" loading="lazy" class="sm:col-span-2 w-full h-52 sm:h-full object-cover zoomable" data-caption="P.I.C.K.Y. Retro 2026 All-in-One Planner Aesthetic">
+                <div class="sm:col-span-3 p-6">
+                    <span class="text-[11px] font-black uppercase tracking-wider text-[#00E5FF]">Retro 2026 Studio</span>
+                    <h3 class="font-extrabold text-lg mt-1 text-white">All-in-One Calendar, Goals &amp; Habit Trackers</h3>
+                    <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                        Nostalgic warm-paper layouts designed for quick visual scanning — zero cluttered menus, clear sections, and instant customization.
+                    </p>
+                </div>
+            </div>
+
+            <div class="glass rounded-3xl sage-border overflow-hidden card-lift grid grid-cols-1 sm:grid-cols-5 items-center">
+                <img src="showcase/theme_good_morning_bear.jpg" alt="Good Morning cozy bear daily check-in companion" loading="lazy" class="sm:col-span-2 w-full h-52 sm:h-full object-cover zoomable" data-caption="Cozy Morning Check-In & Gentle Routine Companions">
+                <div class="sm:col-span-3 p-6">
+                    <span class="text-[11px] font-black uppercase tracking-wider text-[#9BC4A0]">Gentle Starts</span>
+                    <h3 class="font-extrabold text-lg mt-1 text-white">Cozy Check-Ins Without Guilt</h3>
+                    <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                        Start slow or sprint fast — NeuroOS meets your actual energy level each morning with gentle prompts instead of harsh red overdue streaks.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Dual Aesthetic: NeuroOS Neon Cyber & Gold Circuit Identity -->
+    <section id="cyber-themes" class="py-16 px-6 max-w-6xl mx-auto">
+        <div class="glass rounded-3xl neon-border p-7 md:p-10">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                <div>
+                    <span class="text-xs font-black uppercase tracking-[0.2em] text-[#00E5FF]">Signature NeuroOS Visual Identity</span>
+                    <h2 class="text-3xl font-black mt-1">From Cozy Storybook to <span class="text-[#00E5FF]">Neon Cyber Focus</span></h2>
+                </div>
+                <p class="text-xs md:text-sm text-slate-300 max-w-md">
+                    Switch themes to match your sensory state: warm paper &amp; botanical tones for planning, or crisp dark-mode Neon Cyber &amp; Gold Circuit aesthetics for deep focus.
                 </p>
-                <a href="https://charitys411world.itch.io/neuroos" target="_blank" rel="noopener noreferrer" class="block text-center btn-primary font-bold py-2.5 rounded-xl text-sm">
-                    Download on itch.io →
-                </a>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="bg-[#070B16] rounded-2xl border border-cyan-400/35 overflow-hidden card-lift">
+                    <img src="showcase/theme_neon_cyber_girl.jpg" alt="NeuroOS Neon Cyber Focus Identity Art" loading="lazy" class="w-full h-56 object-cover zoomable" data-caption="NeuroOS Neon Cyber Focus Identity">
+                    <div class="p-4">
+                        <h3 class="font-bold text-sm text-[#00E5FF]">Neon Cyber Focus Mode</h3>
+                        <p class="text-xs text-slate-400 mt-1">High-contrast electric cyan &amp; magenta line-art built for dark-room clarity.</p>
+                    </div>
+                </div>
+                <div class="bg-[#070B16] rounded-2xl border border-purple-400/35 overflow-hidden card-lift">
+                    <img src="showcase/theme_neon_prisms.jpg" alt="NeuroOS Geometric Prisms and Sensory Mode Themes" loading="lazy" class="w-full h-56 object-cover zoomable" data-caption="NeuroOS Geometric Prism & Sensory Modes">
+                    <div class="p-4">
+                        <h3 class="font-bold text-sm text-[#D8B4FE]">Adaptive Sensory Prisms</h3>
+                        <p class="text-xs text-slate-400 mt-1">Visual anchors that shift smoothly with your energy &amp; sensory comfort meter.</p>
+                    </div>
+                </div>
+                <div class="bg-[#070B16] rounded-2xl border border-amber-400/35 overflow-hidden card-lift">
+                    <img src="showcase/theme_gold_circuits.jpg" alt="NeuroOS Gold Circuit Command Icons" loading="lazy" class="w-full h-56 object-cover zoomable" data-caption="NeuroOS Gold Circuit Command Deck">
+                    <div class="p-4">
+                        <h3 class="font-bold text-sm text-[#FFD700]">Gold Circuit Command Suite</h3>
+                        <p class="text-xs text-slate-400 mt-1">Iconic dark-gold neural circuitry powering desktop &amp; mobile NeuroOS.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Multi-Platform Download Section + Browser Preview vs Desktop Comparison -->
+    <section id="platforms" class="py-16 px-6 max-w-6xl mx-auto">
+        <h2 class="text-3xl font-black mb-3 text-center">Try in Browser — Unlock Everything on Desktop &amp; Android</h2>
+        <p class="text-center text-slate-400 text-sm md:text-base max-w-2xl mx-auto mb-10">
+            Explore the live Web preview with zero signup, then grab the full Windows Desktop download on itch.io or join the Google Play Android Beta.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="glass p-6 rounded-3xl sage-border space-y-3 flex flex-col justify-between">
+                <div class="space-y-2.5">
+                    <h3 class="text-lg font-bold text-[#9BC4A0]">🌐 Web Browser Preview</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Try all <strong>5 Collector Covers</strong>, spiral notebook spreads, ink, stickers &amp; 5 Spark mini-games instantly in Chrome, Edge, Firefox, or Safari.
+                    </p>
+                </div>
+                <div class="space-y-2 pt-2">
+                    <a href="./app/?open=picky" class="block text-center btn-sage font-bold py-2.5 rounded-xl text-sm">
+                        🌿 Open P.I.C.K.Y. Planner →
+                    </a>
+                    <a href="./app/" class="block text-center text-xs font-bold text-[#9BC4A0] hover:text-white underline underline-offset-4 pt-1">
+                        Open NeuroOS Home →
+                    </a>
+                </div>
+            </div>
+
+            <div class="glass p-6 rounded-3xl neon-border space-y-3 flex flex-col justify-between relative">
+                <div class="space-y-2.5">
+                    <span class="inline-block text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#00E5FF] text-[#050811]">Recommended Full Edition</span>
+                    <h3 class="text-lg font-bold text-[#00E5FF]">💻 Windows Desktop (itch.io)</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Permanent local hard-drive vault, <strong>offline neural voices</strong> (Kokoro/Piper), <strong>local PDF inbox auto-watch</strong>, standalone P.I.C.K.Y. window &amp; 100% offline forever.
+                    </p>
+                </div>
+                <div class="pt-2">
+                    <a href="https://charitys411world.itch.io/neuroos" target="_blank" rel="noopener noreferrer" class="block text-center btn-primary font-black py-3 rounded-xl text-sm">
+                        ⬇ Download Windows Edition on itch.io →
+                    </a>
+                </div>
+            </div>
+
+            <div class="glass p-6 rounded-3xl purple-border space-y-3 flex flex-col justify-between">
+                <div class="space-y-2.5">
+                    <h3 class="text-lg font-bold text-[#A855F7]">📱 Android (Google Play Beta)</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Join our Google Play Closed Beta for automatic updates, SensoryShield system controls, on-the-go P.I.C.K.Y. Planner &amp; Kids Mode.
+                    </p>
+                </div>
+                <div class="pt-2">
+                    <a href="https://play.google.com/apps/testing/com.neuroos.app" target="_blank" rel="noopener noreferrer" class="block text-center bg-[#A855F7] hover:bg-[#B568F8] text-black font-black py-3 rounded-xl text-sm transition">
+                        ▶ Join Google Play Beta →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Comparison Strip -->
+        <div class="glass rounded-2xl border border-slate-800 p-5 md:p-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                <div class="flex items-start gap-2.5">
+                    <span class="text-[#00E5FF] text-base">🔒</span>
+                    <div><strong class="text-white block">Permanent Local Vault</strong><span class="text-slate-400">Desktop saves directly to your PC — never wiped by browser cache clears.</span></div>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="text-[#A855F7] text-base">🎙️</span>
+                    <div><strong class="text-white block">Offline Neural Voices</strong><span class="text-slate-400">Calm, expressive desktop voice coaching with zero cloud API fees.</span></div>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="text-[#9BC4A0] text-base">📄</span>
+                    <div><strong class="text-white block">Smart PDF Folder Watch</strong><span class="text-slate-400">Drop appointment PDFs &amp; bills locally for instant 1-tap planner cards.</span></div>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="text-[#FFD700] text-base">✈️</span>
+                    <div><strong class="text-white block">100% Wi-Fi Free</strong><span class="text-slate-400">Zero accounts, zero ads, zero tracking — works anywhere offline.</span></div>
+                </div>
             </div>
         </div>
     </section>
@@ -193,8 +471,19 @@
         </p>
     </footer>
 
-    <!-- Auto-sync latest deployed version from version.json generated by GitHub Actions -->
+    <!-- Accessible Click-to-Zoom Lightbox for Showcase Artwork -->
+    <div id="lightbox" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-md items-center justify-center p-4 md:p-8" role="dialog" aria-modal="true" aria-label="Artwork preview">
+        <button id="lightbox-close" type="button" aria-label="Close preview" class="absolute top-4 right-4 bg-slate-900 hover:bg-slate-800 text-white border border-slate-600 rounded-full px-4 py-2 text-sm font-bold">
+            ✕ Close
+        </button>
+        <figure class="max-w-5xl max-h-[90vh] flex flex-col items-center gap-3">
+            <img id="lightbox-img" src="" alt="" class="max-h-[80vh] max-w-full rounded-2xl border border-slate-700 shadow-2xl object-contain">
+            <figcaption id="lightbox-caption" class="text-sm text-slate-200 font-semibold text-center"></figcaption>
+        </figure>
+    </div>
+
     <script>
+        // Auto-sync latest deployed version from version.json generated by GitHub Actions
         fetch('./version.json', { cache: 'no-store' })
             .then(r => r.ok ? r.json() : null)
             .then(data => {
@@ -206,6 +495,24 @@
                 }
             })
             .catch(() => {});
+
+        // Simple high-contrast lightbox for artwork cards
+        const lb = document.getElementById('lightbox');
+        const lbImg = document.getElementById('lightbox-img');
+        const lbCap = document.getElementById('lightbox-caption');
+        const closeLb = () => { lb.classList.add('hidden'); lb.classList.remove('flex'); };
+        document.querySelectorAll('.zoomable').forEach(img => {
+            img.addEventListener('click', () => {
+                lbImg.src = img.src;
+                lbImg.alt = img.alt;
+                lbCap.textContent = img.dataset.caption || img.alt;
+                lb.classList.remove('hidden');
+                lb.classList.add('flex');
+            });
+        });
+        document.getElementById('lightbox-close').addEventListener('click', closeLb);
+        lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLb(); });
     </script>
 </body>
 </html>

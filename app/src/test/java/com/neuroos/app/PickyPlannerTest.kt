@@ -304,7 +304,15 @@ class PickyPlannerTest {
         assertEquals(4, PickyDefaults.vectorStickers.map { it.category }.distinct().size)
         assertFalse(PickyDefaults.moodCovers.any { it.id == "keepers-411" })
         assertEquals("char-caret", PickyDefaults.findCover("keepers-411")?.id)
-        assertTrue(PickyDefaults.moodCovers.any { it.id == "charity-411-world" && it.isPro })
+        assertTrue(PickyDefaults.moodCovers.any { it.id == "charity-411-world" && !it.isPro })
+        listOf(
+            "edition-after-school-kaiju",
+            "edition-lost-signal",
+            "edition-last-token",
+            "edition-botanical-expedition"
+        ).forEach { editionId ->
+            assertTrue("Missing Collector Edition $editionId", PickyDefaults.moodCovers.any { it.id == editionId && !it.isPro })
+        }
         assertTrue(PickyDefaults.moodCovers.any { it.id == "char-caret" && it.isCharacterPortrait })
         assertTrue(PickyDefaults.moodCovers.any { it.id == "cozy-lofi-desk" && it.artStyle == "lofi" })
         assertTrue(PickyDefaults.moodCovers.any { it.id == "y2k-dream" && it.artStyle == "y2k" && it.isPro })
