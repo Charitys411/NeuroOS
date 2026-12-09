@@ -11,6 +11,7 @@ DOT = " \u2022 "
 DOT_WIDE = "  \u2022  "
 
 BRAND_ASSETS = r"C:\Users\grice\My Drive\Business\Charity's 411 World\Business Assets\Website\client\public\assets"
+AWAKENED_LOGO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "marketing_launch_kit", "brand_logo_evolution", "03_awakened_logo_transparent_1024x1024.png")
 PRISM_LOGO = os.path.join(BRAND_ASSETS, "brand-prism-logo.jpg")
 PHOENIX_MASCOT = os.path.join(BRAND_ASSETS, "mascot-rising-phoenix.jpg")
 COOP_MASCOT = os.path.join(BRAND_ASSETS, "mascot-coop-duo.jpg")
@@ -192,8 +193,12 @@ def build_prism_creator_banner():
     d.rounded_rectangle([10, 8, w - 10, h - 8], radius=20, outline=(255, 255, 255, 160), width=2)
     draw_bw_to_prism_line(d, 34, 8, w - 34, 8, thickness=4)
 
-    # --- LEFT SIDE (x = 24..518): OFFICIAL PRISM LOGO + DROP-SHADOW TITLE + MISSION + 6 PILLARS ---
-    paste_circular_emblem(img, PRISM_LOGO, 26, 20, 74, border_col=(255, 255, 255, 255), outer_glow=(255, 255, 255, 165))
+    # --- LEFT SIDE (x = 24..518): AWAKENED C+INFINITY PHOENIX LOGO + DROP-SHADOW TITLE + MISSION + 6 PILLARS ---
+    if os.path.exists(AWAKENED_LOGO):
+        aw_em = Image.open(AWAKENED_LOGO).convert("RGBA").resize((90, 90), Image.Resampling.LANCZOS)
+        img.alpha_composite(aw_em, (18, 12))
+    else:
+        paste_circular_emblem(img, PRISM_LOGO, 26, 20, 74, border_col=(255, 255, 255, 255), outer_glow=(255, 255, 255, 165))
 
     d = ImageDraw.Draw(img)
     # Crisp Black & White badge pill with emerging prism border accent
