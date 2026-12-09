@@ -54,6 +54,16 @@ PHOENIX_REAL_PATH = (
     r"C:\Users\grice\My Drive\Business\Charity's 411 World\Business Assets"
     r"\Website\client\public\assets\Phoenix_Companion_3D_Source_v22.png"
 )
+VERSENARY_BOARD_SCREENSHOT = os.path.join(MEDIA_DIR, "step_2758_media_0.png")
+DEPTHBOUND_BOX_ART = (
+    r"C:\Users\grice\My Drive\Business\Charity's 411 World\Games"
+    r"\Depthbound\Box Art\Copilot_20260618_131220.png"
+)
+SPACE_FRONTIER_ART = (
+    r"C:\Users\grice\My Drive\Business\Charity's 411 World\Games"
+    r"\Space Frontier\public\assets\space-frontier-icon.png"
+)
+GAME_PREVIEWS_DIR = os.path.join(ITCH_DIR, "game_previews")
 
 # Signature Prism stops (B&W -> Cyan -> Violet -> Magenta -> Gold -> Kinetic Green)
 PRISM_STOPS = [
@@ -580,7 +590,7 @@ def generate_primary_zelda_banner():
     pillars = [
         ("Games & Apps", (0, 229, 255)),
         ("P.I.C.K.Y. Planner", (168, 85, 247)),
-        ("MEVERSE & Cards", (255, 42, 133)),
+        ("VERSENARY & Cards", (255, 42, 133)),
         ("Characters & IP", (250, 204, 21)),
     ]
     px = 28
@@ -699,7 +709,7 @@ def generate_coop_crew_banner():
     for label, col in [
         ("Games & Apps", (0, 229, 255)),
         ("P.I.C.K.Y.", (168, 85, 247)),
-        ("MEVERSE", (255, 42, 133)),
+        ("VERSENARY", (255, 42, 133)),
         ("Co-Op Streams", (250, 204, 21)),
     ]:
         pw, _ = draw_crisp_pill(canvas, px, py, label, f_pill, border_col=col)
@@ -820,6 +830,163 @@ def generate_zelda_flaree_profile_emblem():
     return out_path
 
 
+def make_widescreen_game_card(src_img, tw=800, th=500, mode="contain_glow", accent=(0, 229, 255)):
+    """Frame a square or 3:2 game artwork cleanly into a crisp 16:10 widescreen preview card."""
+    if mode == "cover":
+        card = fit_cover_img(src_img.convert("RGB"), tw, th).convert("RGBA")
+    else:
+        # Blurred deep cosmic wing backdrop + full uncropped glowing board/cover centered cleanly!
+        bg = fit_cover_img(src_img.convert("RGB"), tw, th).filter(ImageFilter.GaussianBlur(radius=22))
+        bg = ImageEnhance.Brightness(bg).enhance(0.36).convert("RGBA")
+        # Subtle obsidian tint
+        veil = Image.new("RGBA", (tw, th), (8, 7, 16, 110))
+        card = Image.alpha_composite(bg, veil)
+        # Fit uncropped artwork with clean vertical breathing room
+        pad = 18
+        inner_h = th - pad * 2
+        inner_w = int(round(src_img.width * (inner_h / src_img.height)))
+        if inner_w > tw - pad * 2:
+            inner_w = tw - pad * 2
+            inner_h = int(round(src_img.height * (inner_w / src_img.width)))
+        fg = src_img.convert("RGB").resize((inner_w, inner_h), Image.Resampling.LANCZOS).convert("RGBA")
+        # Round corners of inset artwork cleanly
+        rmask = Image.new("L", (inner_w, inner_h), 0)
+        ImageDraw.Draw(rmask).rounded_rectangle((0, 0, inner_w - 1, inner_h - 1), radius=16, fill=255)
+        fg.putalpha(rmask)
+        fx = (tw - inner_w) // 2
+        fy = (th - inner_h) // 2
+        # Soft drop glow behind inset artwork
+        glow = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+        ImageDraw.Draw(glow).rounded_rectangle(
+            (fx - 4, fy - 4, fx + inner_w + 4, fy + inner_h + 4),
+            radius=18,
+            fill=accent + (115,),
+        )
+        glow = glow.filter(ImageFilter.GaussianBlur(radius=10))
+        card = Image.alpha_composite(card, glow)
+        card.alpha_composite(fg, (fx, fy))
+        # Crisp subtle rim around inset artwork
+        d = ImageDraw.Draw(card)
+        d.rounded_rectangle(
+            (fx, fy, fx + inner_w - 1, fy + inner_h - 1),
+            radius=16,
+            outline=accent + (190,),
+            width=2,
+        )
+    return card.convert("RGB")
+
+
+def generate_upcoming_games_preview_kit():
+    """5. Generate clean web + itch.io previews for VERSENARY, Depthbound, and Space Frontier,
+    plus a cohesive 960x360 3-Game Showcase Banner matching the B&W->Prism dark circuit aesthetic.
+    """
+    os.makedirs(GAME_PREVIEWS_DIR, exist_ok=True)
+    os.makedirs(DOCS_SHOWCASE, exist_ok=True)
+
+    # 1) VERSENARY (cleanly cropped 4-realm tactical board from attached screenshot — ZERO old MEVERSE text!)
+    v_raw = Image.open(VERSENARY_BOARD_SCREENSHOT).convert("RGB").crop((292, 118, 1184, 1001))
+    v_card = make_widescreen_game_card(v_raw, 800, 500, mode="contain_glow", accent=(255, 42, 133))
+    v_path = os.path.join(GAME_PREVIEWS_DIR, "preview_versenary_800x500.png")
+    v_card.save(v_path, "PNG", optimize=True)
+    shutil.copy2(v_path, os.path.join(DOCS_SHOWCASE, "preview_versenary.png"))
+
+    # 2) Depthbound (Official Box Art, 1536x1024 -> crisp 800x500)
+    d_raw = Image.open(DEPTHBOUND_BOX_ART).convert("RGB")
+    d_card = make_widescreen_game_card(d_raw, 800, 500, mode="cover", accent=(0, 229, 255))
+    d_path = os.path.join(GAME_PREVIEWS_DIR, "preview_depthbound_800x500.png")
+    d_card.save(d_path, "PNG", optimize=True)
+    shutil.copy2(d_path, os.path.join(DOCS_SHOWCASE, "preview_depthbound.png"))
+
+    # 3) Space Frontier (Official Cover Art, 1254x1254 -> crisp uncropped 800x500)
+    s_raw = Image.open(SPACE_FRONTIER_ART).convert("RGB")
+    s_card = make_widescreen_game_card(s_raw, 800, 500, mode="contain_glow", accent=(168, 85, 247))
+    s_path = os.path.join(GAME_PREVIEWS_DIR, "preview_space_frontier_800x500.png")
+    s_card.save(s_path, "PNG", optimize=True)
+    shutil.copy2(s_path, os.path.join(DOCS_SHOWCASE, "preview_space_frontier.png"))
+
+    # 4) Cohesive 3-Game Preview Banner (960x360) for itch.io Creator Hub & socials!
+    W, H = 960, 360
+    canvas = build_dark_circuit_prism_backdrop(W, H, frame_idx=10, center_calm_width=0.0)
+    canvas = draw_crew_style_prism_ribbons(canvas, y_bottom_anchor=0.95, y_top_anchor=0.05)
+
+    # Subtle scrim for razor-sharp titles
+    sarr = np.zeros((H, W, 4), dtype=np.uint8)
+    sarr[:, :, :3] = [8, 7, 15]
+    sarr[:, :, 3] = 105
+    canvas = Image.alpha_composite(canvas, Image.fromarray(sarr, mode="RGBA"))
+
+    f_eyebrow = g.load_font(11, bold=True)
+    f_hdr = g.load_font(24, bold=True)
+    f_card_t = g.load_font(17, bold=True)
+    f_card_s = g.load_font(12, bold=False)
+    f_tag = g.load_font(10, bold=True)
+
+    draw_crisp_pill(canvas, 28, 18, "GAMES IN DEVELOPMENT", f_eyebrow, border_col=(250, 204, 21), text_col=(255, 240, 185))
+    cab.draw_hero_title_shadow(canvas, 208, 13, "Upcoming Worlds from Charity's 411 World", f_hdr)
+
+    games = [
+        (
+            "VERSENARY",
+            "4-Realm Tactical Board & Card RPG",
+            "TABLETOPIA + DIGITAL",
+            v_card,
+            (255, 42, 133),
+        ),
+        (
+            "Depthbound",
+            "Strategic Tabletop Tile & Card Adventure",
+            "BOARD GAME + CARDS",
+            d_card,
+            (0, 229, 255),
+        ),
+        (
+            "Space Frontier",
+            "Turn-Based Sci-Fi Expedition RPG",
+            "HTML5 WEB v0.2.0",
+            s_card,
+            (168, 85, 247),
+        ),
+    ]
+
+    card_w = 290
+    card_h = 266
+    img_h = 172
+    gap = 17
+    start_x = (W - (card_w * 3 + gap * 2)) // 2
+    card_y = 66
+
+    d = ImageDraw.Draw(canvas)
+    for idx, (title, subtitle, status_tag, thumb_img, accent) in enumerate(games):
+        cx = start_x + idx * (card_w + gap)
+        # Card glass body
+        d.rounded_rectangle(
+            (cx, card_y, cx + card_w, card_y + card_h),
+            radius=16,
+            fill=(14, 13, 25, 232),
+            outline=accent + (195,),
+            width=2,
+        )
+        # Rounded preview thumbnail inside top of card
+        t_w = card_w - 16
+        t_resized = fit_cover_img(thumb_img, t_w, img_h).convert("RGBA")
+        rm = Image.new("L", (t_w, img_h), 0)
+        ImageDraw.Draw(rm).rounded_rectangle((0, 0, t_w - 1, img_h - 1), radius=11, fill=255)
+        t_resized.putalpha(rm)
+        canvas.alpha_composite(t_resized, (cx + 8, card_y + 8))
+
+        # Status badge on bottom-left of thumbnail
+        draw_crisp_pill(canvas, cx + 14, card_y + img_h - 18, status_tag, f_tag, border_col=accent)
+
+        # Card Title + Subtitle
+        d = ImageDraw.Draw(canvas)
+        d.text((cx + 14, card_y + img_h + 18), title, font=f_card_t, fill=(250, 252, 255, 255))
+        d.text((cx + 14, card_y + img_h + 44), subtitle, font=f_card_s, fill=(196, 212, 240, 255))
+
+    banner_path = os.path.join(ITCH_DIR, "15_itchio_upcoming_games_showcase_960x360.png")
+    canvas.convert("RGB").save(banner_path, "PNG", optimize=True)
+    return v_path, d_path, s_path, banner_path
+
+
 def audit_text_bounds():
     """Verify every text string stays strictly within its non-overlapping zone."""
     img = Image.new("RGB", (1024, 1024))
@@ -867,7 +1034,11 @@ def main():
     print(f"      Dark Circuit Prism Animated GIF: {p3g} ({os.path.getsize(p3g)/1024/1024:.2f} MB)")
 
     p4 = generate_zelda_flaree_profile_emblem()
-    print(f"[4/4] Square Zelda+Flaree Awakened Emblem: {p4} ({os.path.getsize(p4)/1024:.1f} KB)")
+    print(f"[4/5] Square Zelda+Flaree Awakened Emblem: {p4} ({os.path.getsize(p4)/1024:.1f} KB)")
+
+    vp, dp, sp, gp = generate_upcoming_games_preview_kit()
+    print(f"[5/5] Upcoming Games Showcase Banner: {gp} ({os.path.getsize(gp)/1024:.1f} KB)")
+    print(f"      Previews synced to docs/showcase/: versenary={os.path.getsize(vp)/1024:.0f}KB, depthbound={os.path.getsize(dp)/1024:.0f}KB, space_frontier={os.path.getsize(sp)/1024:.0f}KB")
 
 
 if __name__ == "__main__":
