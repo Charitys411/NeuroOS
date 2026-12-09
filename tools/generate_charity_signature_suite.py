@@ -478,15 +478,24 @@ def draw_crisp_pill(canvas, x, y, text, font, border_col, text_col=(246, 248, 25
     return pw, ph
 
 
-def composite_crew_stage_backdrop(canvas, target_w=565, x_right_pad=0, brightness=0.68, blur_r=0.9):
-    """Composite the full Co-Op Streaming Crew (cropped cleanly below header) as an illuminated
-    depth-of-field stage behind foreground hero Charity!
+def composite_crew_stage_backdrop(canvas, target_w=585, x_right_pad=0, brightness=0.68, blur_r=0.9):
+    """Composite the full Co-Op Streaming Crew (cropped cleanly to upper portraits y=118..605,
+    omitting header and lower character-sheet sections) as an illuminated stage behind Charity!
     """
     W, H = canvas.size
     crew = Image.open(COOP_CREW_PATH).convert("RGB")
-    crew_crop = crew.crop((14, 118, 1658, 845))
+    crew_crop = crew.crop((14, 118, 1658, 605))
     target_h = int(crew_crop.height * (target_w / crew_crop.width))
+    # Scale to comfortably fill vertical stage height (~275px) while preserving aspect ratio
+    min_h = 250
+    if target_h < min_h:
+        target_h = min_h
+        target_w = int(crew_crop.width * (target_h / crew_crop.height))
     crew_r = crew_crop.resize((target_w, target_h), Image.Resampling.LANCZOS)
+    if crew_r.width > 590:
+        # Center-crop horizontally to 590px so all 4 crew faces stay bold and unclipped
+        x0 = (crew_r.width - 590) // 2
+        crew_r = crew_r.crop((x0, 0, x0 + 590, target_h))
     if blur_r > 0:
         crew_r = crew_r.filter(ImageFilter.GaussianBlur(radius=blur_r))
     crew_r = ImageEnhance.Brightness(crew_r).enhance(brightness)
@@ -494,11 +503,10 @@ def composite_crew_stage_backdrop(canvas, target_w=565, x_right_pad=0, brightnes
 
     cw, ch = crew_r.size
     yy, xx = np.mgrid[0:ch, 0:cw].astype(np.float32)
-    # Long smooth left feather so the Crew stage blooms organically out of the dark circuit backdrop
     left_f = np.clip(xx / 115.0, 0.0, 1.0)
     right_f = np.clip((cw - 1 - xx) / 22.0, 0.0, 1.0)
     top_f = np.clip(yy / 28.0, 0.0, 1.0)
-    bot_f = np.clip((ch - 1 - yy) / 30.0, 0.0, 1.0)
+    bot_f = np.clip((ch - 1 - yy) / 42.0, 0.0, 1.0)
     mask = (left_f * right_f * top_f * bot_f) ** 0.9
     crew_r.putalpha(Image.fromarray((mask * 238).astype(np.uint8), mode="L"))
 
@@ -668,30 +676,29 @@ def generate_primary_zelda_banner():
 
 
 def generate_coop_crew_banner():
-    """2. Alternate Co-Op Streaming Crew Creator Banner (960x368)."""
+    """2. Alternate Co-Op Streaming Crew Gaming Banner (960x368) — clean upper portraits only!"""
     W, H = 960, 368
     canvas = build_dark_circuit_prism_backdrop(W, H, frame_idx=8, center_calm_width=0.0)
 
-    # Crop Co-Op Crew artwork cleanly below original header (y=115..838) so ZERO duplicate title text!
+    # Crop Co-Op Crew cleanly to upper portraits (y=118..595) — ZERO header and ZERO bottom sheet parts!
     crew = Image.open(COOP_CREW_PATH).convert("RGB")
-    crew_crop = crew.crop((14, 118, 1658, 845))
-    # Fit right side stage (width ~545px, height ~240..280px)
-    target_w = 535
+    crew_crop = crew.crop((14, 118, 1658, 595))
+    target_w = 550
     target_h = int(crew_crop.height * (target_w / crew_crop.width))
     crew_resized = crew_crop.resize((target_w, target_h), Image.Resampling.LANCZOS).convert("RGBA")
 
-    # Soft feathered mask on all 4 edges so the obsidian Crew scene melts seamlessly into our backdrop!
+    # Soft feathered mask on all 4 edges so the obsidian Crew melts seamlessly into our backdrop!
     cw, ch = crew_resized.size
     yy, xx = np.mgrid[0:ch, 0:cw].astype(np.float32)
     left_f = np.clip(xx / 62.0, 0.0, 1.0)
-    right_f = np.clip((cw - 1 - xx) / 28.0, 0.0, 1.0)
-    top_f = np.clip(yy / 28.0, 0.0, 1.0)
-    bot_f = np.clip((ch - 1 - yy) / 30.0, 0.0, 1.0)
+    right_f = np.clip((cw - 1 - xx) / 24.0, 0.0, 1.0)
+    top_f = np.clip(yy / 22.0, 0.0, 1.0)
+    bot_f = np.clip((ch - 1 - yy) / 36.0, 0.0, 1.0)
     mask = (left_f * right_f * top_f * bot_f) ** 0.85
     crew_resized.putalpha(Image.fromarray((mask * 255).astype(np.uint8), mode="L"))
 
     cx = W - cw - 6
-    cy = (H - ch) // 2 + 4
+    cy = (H - ch) // 2 + 2
     canvas.alpha_composite(crew_resized, (cx, cy))
 
     # Sweeping prism trails over top and bottom tying both halves together
