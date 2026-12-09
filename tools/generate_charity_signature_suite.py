@@ -916,6 +916,122 @@ def make_widescreen_game_card(src_img, tw=800, th=500, mode="contain_glow", acce
     return card.convert("RGB")
 
 
+def make_space_frontier_card(src_img, tw=800, th=500):
+    """Build a cohesive cosmic starfield + nebula + orbital star-chart backdrop for Space Frontier
+    with the rounded-icon white corners 100% removed so ZERO white appears anywhere!
+    """
+    # 1) Strip the 4 white rounded-icon corners from space-frontier-icon.png cleanly
+    rgb = np.array(src_img.convert("RGB"), dtype=np.float32)
+    sh, sw, _ = rgb.shape
+    white_cand = rgb.min(axis=2) > 195.0
+    visited = np.zeros((sh, sw), dtype=bool)
+    q = deque()
+    for x in range(sw):
+        if white_cand[0, x]:
+            visited[0, x] = True; q.append((0, x))
+        if white_cand[sh - 1, x]:
+            visited[sh - 1, x] = True; q.append((sh - 1, x))
+    for y in range(sh):
+        if white_cand[y, 0]:
+            visited[y, 0] = True; q.append((y, 0))
+        if white_cand[y, sw - 1]:
+            visited[y, sw - 1] = True; q.append((y, sw - 1))
+    while q:
+        cy, cx = q.popleft()
+        for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+            if 0 <= ny < sh and 0 <= nx < sw and not visited[ny, nx] and white_cand[ny, nx]:
+                visited[ny, nx] = True
+                q.append((ny, nx))
+
+    # Dilate corner mask slightly (4px) so any bright anti-aliased edge around the rounded icon vanishes
+    mask_bg = Image.fromarray((visited.astype(np.uint8) * 255), mode="L").filter(ImageFilter.MaxFilter(9))
+    fg_alpha = 255 - np.array(mask_bg, dtype=np.uint8)
+    fg_alpha_soft = Image.fromarray(fg_alpha, mode="L").filter(ImageFilter.GaussianBlur(radius=1.2))
+    a_np = np.clip((np.array(fg_alpha_soft, dtype=np.float32) - 30.0) * (255.0 / 210.0), 0.0, 255.0).astype(np.uint8)
+    icon_rgba = Image.fromarray(np.dstack([rgb.astype(np.uint8), a_np]), mode="RGBA")
+
+    # 2) Build rich deep-space nebula + orbital star-chart backdrop (800x500)
+    yy, xx = np.mgrid[0:th, 0:tw].astype(np.float32)
+    xn = xx / max(1.0, tw - 1.0)
+    yn = yy / max(1.0, th - 1.0)
+
+    # Deep space obsidian-navy base
+    bg = np.zeros((th, tw, 3), dtype=np.float32)
+    bg[:, :, 0] = 6.0 + 10.0 * (1.0 - yn)
+    bg[:, :, 1] = 10.0 + 16.0 * np.exp(-((xn - 0.5) / 0.55) ** 2)
+    bg[:, :, 2] = 22.0 + 28.0 * np.exp(-((xn - 0.5) / 0.55) ** 2)
+
+    # Nebula blooms matching Space Frontier's sapphire, cyan, violet & warm starlight gold
+    neb_left = np.exp(-(((xn - 0.14) / 0.24) ** 2 + ((yn - 0.36) / 0.42) ** 2))
+    neb_right = np.exp(-(((xn - 0.86) / 0.24) ** 2 + ((yn - 0.62) / 0.42) ** 2))
+    neb_center = np.exp(-(((xn - 0.50) / 0.32) ** 2 + ((yn - 0.50) / 0.48) ** 2))
+    bg += neb_left[:, :, None] * np.array([20.0, 125.0, 185.0]) * 0.45
+    bg += neb_right[:, :, None] * np.array([145.0, 62.0, 210.0]) * 0.48
+    bg += neb_center[:, :, None] * np.array([50.0, 130.0, 220.0]) * 0.32
+
+    # Subtle radial vignette
+    vig = 1.0 - 0.36 * (((xn - 0.5) * 1.45) ** 2 + ((yn - 0.5) * 1.45) ** 2)
+    bg *= np.clip(vig, 0.52, 1.0)[:, :, None]
+    canvas = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8), mode="RGB").convert("RGBA")
+
+    # 3) Add crisp starfield + subtle Wayfarer orbital navigation arcs & 4 outpost waypoints!
+    astro = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+    ad = ImageDraw.Draw(astro)
+    cx, cy = tw // 2, th // 2
+    # Subtle concentric star-chart rings behind the cover
+    for rad, col in [
+        (258, (0, 229, 255, 42)),
+        (312, (168, 85, 247, 36)),
+        (372, (250, 204, 21, 26)),
+    ]:
+        ad.ellipse((cx - rad, cy - rad, cx + rad, cy + rad), outline=col, width=1)
+
+    # Diagonal Wayfarer star-route line + 4 glowing outpost nodes (left & right wings)
+    ad.line([(36, 390), (210, 295), (595, 210), (762, 118)], fill=(0, 229, 255, 62), width=2)
+    for ox, oy, ocol in [
+        (72, 370, (0, 229, 255, 215)),
+        (162, 321, (168, 85, 247, 215)),
+        (640, 186, (250, 204, 21, 220)),
+        (726, 138, (74, 222, 128, 220)),
+    ]:
+        ad.ellipse((ox - 7, oy - 7, ox + 7, oy + 7), outline=ocol, width=1)
+        ad.ellipse((ox - 3, oy - 3, ox + 3, oy + 3), fill=(255, 255, 255, 235))
+
+    # Deterministic crisp starfield (no random flicker across runs)
+    rng = np.random.default_rng(411)
+    star_xs = rng.integers(8, tw - 8, size=140)
+    star_ys = rng.integers(8, th - 8, size=140)
+    star_rs = rng.choice([1, 1, 1, 2], size=140)
+    star_al = rng.integers(95, 235, size=140)
+    star_cols = [(255, 255, 255), (190, 238, 255), (225, 205, 255), (255, 238, 190)]
+    for i in range(140):
+        sc = star_cols[i % len(star_cols)] + (int(star_al[i]),)
+        sx, sy, sr = int(star_xs[i]), int(star_ys[i]), int(star_rs[i])
+        ad.ellipse((sx - sr, sy - sr, sx + sr, sy + sr), fill=sc)
+        if i % 16 == 0:
+            ad.line([(sx - 5, sy), (sx + 5, sy)], fill=sc, width=1)
+            ad.line([(sx, sy - 5), (sx, sy + 5)], fill=sc, width=1)
+
+    canvas = Image.alpha_composite(canvas, astro)
+
+    # 4) Center the spotless Space Frontier cover art with soft sapphire-violet rim glow
+    pad = 18
+    inner = th - pad * 2  # 464x464
+    icon_r = icon_rgba.resize((inner, inner), Image.Resampling.LANCZOS)
+    ix = (tw - inner) // 2
+    iy = (th - inner) // 2
+
+    glow = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.rounded_rectangle((ix - 6, iy - 6, ix + inner + 6, iy + inner + 6), radius=68, fill=(0, 210, 255, 95))
+    gd.rounded_rectangle((ix - 14, iy - 14, ix + inner + 14, iy + inner + 14), radius=76, fill=(157, 78, 221, 65))
+    glow = glow.filter(ImageFilter.GaussianBlur(radius=16))
+    canvas = Image.alpha_composite(canvas, glow)
+    canvas.alpha_composite(icon_r, (ix, iy))
+
+    return canvas.convert("RGB")
+
+
 def generate_upcoming_games_preview_kit():
     """5. Generate clean web + itch.io previews for VERSENARY, Depthbound, and Space Frontier,
     plus a cohesive 960x360 3-Game Showcase Banner matching the B&W->Prism dark circuit aesthetic.
@@ -937,9 +1053,9 @@ def generate_upcoming_games_preview_kit():
     d_card.save(d_path, "PNG", optimize=True)
     shutil.copy2(d_path, os.path.join(DOCS_SHOWCASE, "preview_depthbound.png"))
 
-    # 3) Space Frontier (Official Cover Art, 1254x1254 -> crisp uncropped 800x500)
+    # 3) Space Frontier (White icon corners 100% stripped + cohesive deep-space starfield & orbital chart!)
     s_raw = Image.open(SPACE_FRONTIER_ART).convert("RGB")
-    s_card = make_widescreen_game_card(s_raw, 800, 500, mode="contain_glow", accent=(168, 85, 247))
+    s_card = make_space_frontier_card(s_raw, 800, 500)
     s_path = os.path.join(GAME_PREVIEWS_DIR, "preview_space_frontier_800x500.png")
     s_card.save(s_path, "PNG", optimize=True)
     shutil.copy2(s_path, os.path.join(DOCS_SHOWCASE, "preview_space_frontier.png"))
