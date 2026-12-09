@@ -416,20 +416,25 @@ def build_seamless_velvet_backdrop(w, h, phase=0.0, wing_strength=1.0, include_s
     return canvas
 
 
-def build_crew_portraits_strip(strip_w=565, tile_h=256, brightness=1.0, blur_r=0.0):
-    """Extract ONLY the 4 Co-Op Crew upper hero portraits (y=116..430, strictly ABOVE the
-    y=436 horizontal divider — ZERO bio text and ZERO lower character-sheet turnaround parts!)
-    and cross-fade them seamlessly side-by-side into a crisp stage strip.
+def build_crew_portraits_strip(strip_w=565, tile_h=256, brightness=1.0, blur_r=0.0, include_charity=True):
+    """Extract Co-Op Crew upper hero portraits (y=116..430, strictly ABOVE the y=436 horizontal
+    divider — ZERO bio text and ZERO lower character-sheet turnaround parts!) and cross-fade
+    them seamlessly side-by-side into a crisp stage strip.
+    When include_charity=False, renders the 3 Crew mates (Alesa, LaTisha, Kenny) cleanly without
+    duplicating foreground Charity so every single face is 100% unobstructed.
     """
     crew = Image.open(COOP_CREW_PATH).convert("RGB")
     portrait_boxes = [
-        (148, 116, 438, 430),   # Charity (B&W + Phoenix glow)
-        (572, 116, 836, 430),   # Alesa
-        (962, 116, 1256, 430),  # LaTisha
-        (1394, 116, 1666, 430), # Kenny
+        (572, 116, 836, 430),   # Alesa (Partner)
+        (962, 116, 1256, 430),  # LaTisha (Sister)
+        (1394, 116, 1666, 430), # Kenny (Brother)
     ]
-    slot_w = strip_w // 4
-    tile_w = slot_w + 22
+    if include_charity:
+        portrait_boxes.insert(0, (148, 116, 438, 430))  # Charity (B&W + Phoenix glow)
+
+    n = len(portrait_boxes)
+    slot_w = strip_w // n
+    tile_w = slot_w + (18 if n == 3 else 22)
     strip = Image.new("RGBA", (strip_w, tile_h), (0, 0, 0, 0))
     for i, bx in enumerate(portrait_boxes):
         p = crew.crop(bx)
@@ -438,14 +443,14 @@ def build_crew_portraits_strip(strip_w=565, tile_h=256, brightness=1.0, blur_r=0
             t_cov = t_cov.filter(ImageFilter.GaussianBlur(radius=blur_r))
         if brightness != 1.0:
             t_cov = ImageEnhance.Brightness(t_cov).enhance(brightness)
-        t_cov = ImageEnhance.Contrast(t_cov).enhance(1.05).convert("RGBA")
+        t_cov = ImageEnhance.Contrast(t_cov).enhance(1.06).convert("RGBA")
         ty, tx = np.mgrid[0:tile_h, 0:tile_w].astype(np.float32)
-        fl = np.clip(tx / (24.0 if i > 0 else 56.0), 0.0, 1.0)
-        fr = np.clip((tile_w - 1 - tx) / (24.0 if i < 3 else 26.0), 0.0, 1.0)
-        ft = np.clip(ty / 24.0, 0.0, 1.0)
-        fb = np.clip((tile_h - 1 - ty) / 36.0, 0.0, 1.0)
-        t_cov.putalpha(Image.fromarray((((fl * fr * ft * fb) ** 0.88) * 248).astype(np.uint8), mode="L"))
-        px_i = max(0, min(strip_w - tile_w, i * slot_w - (8 if i > 0 else 0)))
+        fl = np.clip(tx / (18.0 if i > 0 else 38.0), 0.0, 1.0)
+        fr = np.clip((tile_w - 1 - tx) / (18.0 if i < n - 1 else 22.0), 0.0, 1.0)
+        ft = np.clip(ty / 20.0, 0.0, 1.0)
+        fb = np.clip((tile_h - 1 - ty) / 34.0, 0.0, 1.0)
+        t_cov.putalpha(Image.fromarray((((fl * fr * ft * fb) ** 0.85) * 250).astype(np.uint8), mode="L"))
+        px_i = max(0, min(strip_w - tile_w, i * slot_w - (6 if i > 0 else 0)))
         strip.alpha_composite(t_cov, (px_i, 0))
     return strip
 
@@ -662,14 +667,29 @@ def draw_crisp_pill(canvas, x, y, text, font, border_col, text_col=(246, 248, 25
     return pw, ph
 
 
-def composite_crew_stage_backdrop(canvas, target_w=575, x_right_pad=0, brightness=0.58, blur_r=0.9):
-    """Composite the 4 Co-Op Streaming Crew upper hero portraits (STRICTLY y=116..430 —
-    ZERO bio text and ZERO lower character-sheet parts!) as an illuminated stage behind Charity!
+def composite_crew_stage_backdrop(
+    canvas,
+    target_w=324,
+    tile_h=242,
+    x_right_pad=2,
+    y_top=30,
+    brightness=0.84,
+    blur_r=0.35,
+    include_charity=False,
+):
+    """Composite the Co-Op Streaming Crew upper hero portraits (STRICTLY y=116..430 —
+    ZERO bio text and ZERO lower character-sheet parts!) as a clean illuminated stage.
     """
     W, H = canvas.size
-    strip = build_crew_portraits_strip(strip_w=target_w, tile_h=258, brightness=brightness, blur_r=blur_r)
+    strip = build_crew_portraits_strip(
+        strip_w=target_w,
+        tile_h=tile_h,
+        brightness=brightness,
+        blur_r=blur_r,
+        include_charity=include_charity,
+    )
     cx = W - strip.width - x_right_pad
-    cy = (H - strip.height) // 2 + 4
+    cy = y_top
     out = canvas.copy()
     out.alpha_composite(strip, (cx, cy))
     return out
@@ -678,8 +698,9 @@ def composite_crew_stage_backdrop(canvas, target_w=575, x_right_pad=0, brightnes
 def generate_primary_main_bw_banner():
     """1. Primary Creator Hub Banner (960x368):
     Charity's MAIN White & Black Crew-outfit Avatar standing proudly as a spotless transparent
-    hero in front of her full Co-Op Streaming Crew illuminated upper-portrait stage, harmonized
-    onto the exact #0D0C14 seamless obsidian velvet palette so it NEVER clashes on itch.io!
+    hero in front-center-right, with ALL 3 Crew mates (Alesa, Sister LaTisha, Brother Kenny)
+    100% visible, unobstructed, and cleanly separated on the illuminated stage to her right,
+    harmonized onto the exact #0D0C14 seamless obsidian velvet palette!
     """
     W, H = 960, 368
     base_rgb = np.array([13.0, 12.0, 20.0], dtype=np.float32)  # exact #0D0C14
@@ -689,25 +710,35 @@ def generate_primary_main_bw_banner():
     yn = yy / max(1.0, H - 1.0)
 
     # Subtle B&W silver silk mist on far left -> soft muted prism glow behind the right Crew stage
-    left_silk = np.exp(-(((xn - 0.16) / 0.25) ** 2 + ((yn - 0.45) / 0.55) ** 2))
+    left_silk = np.exp(-(((xn - 0.14) / 0.24) ** 2 + ((yn - 0.45) / 0.55) ** 2))
     arr[:, :, 0] += left_silk * 13.0
     arr[:, :, 1] += left_silk * 14.0
     arr[:, :, 2] += left_silk * 18.0
 
     prism_t = np.clip((xn - 0.42) * 0.95 + (yn - 0.15) * 0.30, 0.0, 1.0)
     prism_col = sample_prism_rgb(prism_t)
-    right_aura = np.exp(-(((xn - 0.78) / 0.30) ** 2 + ((yn - 0.48) / 0.52) ** 2))
-    arr += prism_col * (right_aura[:, :, None] * 0.14)
+    right_aura = np.exp(-(((xn - 0.78) / 0.28) ** 2 + ((yn - 0.44) / 0.48) ** 2))
+    arr += prism_col * (right_aura[:, :, None] * 0.15)
 
     canvas = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB").convert("RGBA")
 
-    # Full Co-Op Streaming Crew glowing behind her like a stage (strictly upper portraits y=116..430!)
-    canvas = composite_crew_stage_backdrop(canvas, target_w=575, x_right_pad=0, brightness=0.56, blur_r=0.9)
+    # ALL 3 Crew Mates (Alesa, LaTisha/Sister, Kenny/Brother) cleanly displayed side-by-side
+    # on the right stage (x = 634..958, y = 30..272) — ZERO duplicate Charity, ZERO covered faces!
+    canvas = composite_crew_stage_backdrop(
+        canvas,
+        target_w=324,
+        tile_h=242,
+        x_right_pad=2,
+        y_top=30,
+        brightness=0.84,
+        blur_r=0.35,
+        include_charity=False,
+    )
 
     # Whisper-soft sweeping B&W -> Prism light trails uniting the left & Crew stage right
     canvas = draw_crew_style_prism_ribbons(canvas, y_bottom_anchor=0.92, y_top_anchor=0.06)
 
-    # Hero MAIN Black & White Crew-outfit Charity (spotless transparent cutout standing in front of Crew stage!)
+    # Hero MAIN Black & White Crew-outfit Charity (spotless transparent cutout standing proudly!)
     bw_charity = extract_main_bw_charity_cutout()
     bw_export_path = os.path.join(LOGO_DIR, "08_main_bw_charity_clean_transparent.png")
     bw_charity.save(bw_export_path, "PNG", optimize=True)
@@ -718,21 +749,22 @@ def generate_primary_main_bw_banner():
             os.path.join(LOGO_DIR, "07_zelda_charity_clean_transparent.png"), "PNG", optimize=True
         )
 
-    c_h = 352
+    c_h = 330
     c_w = int(bw_charity.width * (c_h / bw_charity.height))
     bw_resized = bw_charity.resize((c_w, c_h), Image.Resampling.LANCZOS)
 
-    # Position Main B&W Charity proudly in front of the Crew stage
-    cx_hero = 632
+    # Position Main B&W Charity cleanly at x = 434..655 (facing slightly right toward her Crew stage!)
+    # Completely separated from Alesa (640..750), Sister LaTisha (746..856), and Brother Kenny (850..958)!
+    cx_hero = 434
     cy_hero = H - c_h
     c_alpha = bw_resized.split()[3]
 
-    # Deep dark cinematic drop-shadow behind her silhouette for true foreground-vs-stage separation
-    c_shadow = Image.new("RGBA", bw_resized.size, (5, 4, 11, 235))
+    # Deep dark cinematic drop-shadow behind her silhouette for crisp foreground-vs-stage separation
+    c_shadow = Image.new("RGBA", bw_resized.size, (5, 4, 11, 240))
     c_shadow.putalpha(c_alpha)
     c_shadow = c_shadow.filter(ImageFilter.GaussianBlur(radius=12))
     canvas.alpha_composite(c_shadow, (cx_hero - 7, cy_hero + 4))
-    canvas.alpha_composite(c_shadow, (cx_hero + 7, cy_hero + 4))
+    canvas.alpha_composite(c_shadow, (cx_hero + 8, cy_hero + 4))
 
     # Crisp subtle silver-cyan rim light tight to her silhouette (honoring B&W -> Color!)
     c_rim = Image.new("RGBA", bw_resized.size, (215, 240, 255, 86))
@@ -742,31 +774,32 @@ def generate_primary_main_bw_banner():
 
     canvas.alpha_composite(bw_resized, (cx_hero, cy_hero))
 
-    # Adorable Flaree (Creative Projects) Collector Medallion perched cleanly in bottom-right
-    flaree_med = extract_flaree_medallion(tile="creative", size=86)
-    canvas.alpha_composite(flaree_med, (W - 98, H - 96))
+    # Adorable Flaree (Creative Projects) Collector Medallion perched cleanly below Kenny in bottom-right
+    flaree_med = extract_flaree_medallion(tile="creative", size=78)
+    canvas.alpha_composite(flaree_med, (W - 90, H - 86))
 
     # Soft #0D0C14 left reading scrim for effortless low-vision contrast & seamless page blend
     sarr = np.zeros((H, W, 4), dtype=np.uint8)
     xx_1 = np.linspace(0.0, 1.0, W)[None, :]
-    left_mask = np.clip((0.63 - xx_1) / 0.19, 0.0, 1.0)
+    left_mask = np.clip((0.46 - xx_1) / 0.12, 0.0, 1.0)
     sarr[:, :, 0] = 13
     sarr[:, :, 1] = 12
     sarr[:, :, 2] = 20
-    sarr[:, :, 3] = (left_mask * 165).astype(np.uint8)
+    sarr[:, :, 3] = (left_mask * 130).astype(np.uint8)
     canvas = Image.alpha_composite(canvas, Image.fromarray(sarr, mode="RGBA"))
 
-    # --- LEFT HERO IDENTITY BLOCK (x = 26..590) ---
-    f_eyebrow = g.load_font(12, bold=True)
-    f_title = g.load_font(44, bold=True)
-    f_tagline_fit = g.load_font(14, bold=True)
-    f_mission = g.load_font(14, bold=False)
-    f_pill = g.load_font(12, bold=True)
+    # --- LEFT HERO IDENTITY BLOCK (strictly x = 22..434, ZERO overlap with Charity at x = 434!) ---
+    f_eyebrow = g.load_font(11, bold=True)
+    f_title = g.load_font(33, bold=True)
+    f_tagline_1 = g.load_font(13, bold=True)
+    f_tagline_2 = g.load_font(12, bold=True)
+    f_mission = g.load_font(13, bold=False)
+    f_pill = g.load_font(11, bold=True)
 
     draw_crisp_pill(
         canvas,
-        28,
-        22,
+        24,
+        20,
         "A WORLD OF DIFFERENT THINKING",
         f_eyebrow,
         border_col=(0, 229, 255),
@@ -778,26 +811,29 @@ def generate_primary_main_bw_banner():
         lb = logo.getbbox()
         if lb:
             logo = logo.crop(lb)
-        logo_size = 104
+        logo_size = 88
         logo.thumbnail((logo_size, logo_size), Image.Resampling.LANCZOS)
         eh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(eh).ellipse((18, 56, 138, 176), fill=(157, 78, 221, 70))
-        eh = eh.filter(ImageFilter.GaussianBlur(radius=16))
+        ImageDraw.Draw(eh).ellipse((14, 52, 118, 156), fill=(157, 78, 221, 70))
+        eh = eh.filter(ImageFilter.GaussianBlur(radius=14))
         canvas = Image.alpha_composite(canvas, eh)
-        canvas.alpha_composite(logo, (26, 62 + (logo_size - logo.height) // 2))
+        canvas.alpha_composite(logo, (22, 56 + (logo_size - logo.height) // 2))
 
-    title_x = 138
-    title_y = 66
+    title_x = 116
+    title_y = 62
     cab.draw_hero_title_shadow(canvas, title_x, title_y, "Charity's 411 World", f_title)
 
     d = ImageDraw.Draw(canvas)
-    tagline = "Adventure \u2022 Create \u2022 Connect  |  Same World, Brighter Stories"
-    d.text((title_x + 1, 127), tagline, font=f_tagline_fit, fill=(4, 4, 10, 235))
-    d.text((title_x, 126), tagline, font=f_tagline_fit, fill=(250, 214, 92, 255))
+    tag1 = "Adventure \u2022 Create \u2022 Connect"
+    tag2 = "Same World, Brighter Stories"
+    d.text((title_x + 1, 108), tag1, font=f_tagline_1, fill=(4, 4, 10, 235))
+    d.text((title_x, 107), tag1, font=f_tagline_1, fill=(250, 214, 92, 255))
+    d.text((title_x + 1, 127), tag2, font=f_tagline_2, fill=(4, 4, 10, 235))
+    d.text((title_x, 126), tag2, font=f_tagline_2, fill=(140, 238, 255, 255))
 
-    rule_y = 160
-    for rx in range(28, 568):
-        t = (rx - 28) / 540.0
+    rule_y = 154
+    for rx in range(24, 428):
+        t = (rx - 24) / 404.0
         if t < 0.28:
             c = (235, 240, 248, 220)
         else:
@@ -805,37 +841,46 @@ def generate_primary_main_bw_banner():
             c = (int(pc[0]), int(pc[1]), int(pc[2]), 235)
         d.line([(rx, rule_y), (rx, rule_y + 2)], fill=c)
 
-    m1 = "Bridging communication, diversity & togetherness \u2014 online and in person."
-    m2 = "Helping neurodivergent & different thinkers discover their special powers."
-    d.text((29, 179), m1, font=f_mission, fill=(4, 4, 10, 230))
-    d.text((28, 178), m1, font=f_mission, fill=(242, 245, 255, 255))
-    d.text((29, 203), m2, font=f_mission, fill=(4, 4, 10, 230))
-    d.text((28, 202), m2, font=f_mission, fill=(208, 222, 246, 255))
+    m1 = "Bridging communication, diversity & togetherness"
+    m2 = "\u2014 online and in person. Helping neurodivergent"
+    m3 = "& different thinkers discover their special powers."
+    d.text((25, 169), m1, font=f_mission, fill=(4, 4, 10, 230))
+    d.text((24, 168), m1, font=f_mission, fill=(242, 245, 255, 255))
+    d.text((25, 189), m2, font=f_mission, fill=(4, 4, 10, 230))
+    d.text((24, 188), m2, font=f_mission, fill=(224, 234, 252, 255))
+    d.text((25, 209), m3, font=f_mission, fill=(4, 4, 10, 230))
+    d.text((24, 208), m3, font=f_mission, fill=(208, 222, 246, 255))
 
-    pillars = [
-        ("Games & Apps", (0, 229, 255)),
-        ("P.I.C.K.Y. Planner", (168, 85, 247)),
-        ("Tabletop & Card RPGs", (255, 42, 133)),
-        ("Characters & IP", (250, 204, 21)),
-    ]
-    px = 28
-    py = 246
-    for label, col in pillars:
-        pw, _ = draw_crisp_pill(canvas, px, py, label, f_pill, border_col=col)
+    # Crisp 2x2 pillar pills (neat, balanced, zero crowding against Charity)
+    row1 = [("Games & Apps", (0, 229, 255)), ("P.I.C.K.Y. Planner", (168, 85, 247))]
+    row2 = [("Tabletop & Card RPGs", (255, 42, 133)), ("Characters & IP", (250, 204, 21))]
+    px = 24
+    for label, col in row1:
+        pw, _ = draw_crisp_pill(canvas, px, 242, label, f_pill, border_col=col)
+        px += pw + 10
+    px = 24
+    for label, col in row2:
+        pw, _ = draw_crisp_pill(canvas, px, 276, label, f_pill, border_col=col)
         px += pw + 10
 
-    f_foot = g.load_font(12, bold=True)
+    f_foot = g.load_font(11, bold=True)
     foot_txt = "From Black & White into Living Color  \u2022  charitys411world.itch.io"
-    d.text((29, 319), foot_txt, font=f_foot, fill=(4, 4, 10, 230))
-    d.text((28, 318), foot_txt, font=f_foot, fill=(185, 202, 232, 245))
+    d.text((25, 323), foot_txt, font=f_foot, fill=(4, 4, 10, 230))
+    d.text((24, 322), foot_txt, font=f_foot, fill=(185, 202, 232, 245))
+
+    # Subtle stage caption beneath the Crew trio (centered cleanly to left of Flaree)
+    f_stage = g.load_font(11, bold=True)
+    stage_lbl = "WITH THE CO-OP STREAMING CREW"
+    d.text((667, 294), stage_lbl, font=f_stage, fill=(4, 4, 10, 230))
+    d.text((666, 293), stage_lbl, font=f_stage, fill=(195, 212, 242, 225))
 
     canvas = draw_star_sparkles(
         canvas,
         [
-            (560, 44, 6, (255, 245, 210, 210)),
-            (592, 128, 5, (0, 229, 255, 200)),
-            (922, 42, 6, (250, 204, 21, 210)),
-            (468, 32, 5, (255, 255, 255, 190)),
+            (416, 36, 5, (255, 245, 210, 210)),
+            (634, 26, 5, (0, 229, 255, 200)),
+            (932, 22, 6, (250, 204, 21, 210)),
+            (368, 24, 4, (255, 255, 255, 190)),
         ],
     )
 
@@ -1329,10 +1374,12 @@ def audit_text_bounds():
     img = Image.new("RGB", (1024, 1024))
     d = ImageDraw.Draw(img)
     checks = [
-        ("Primary Title (<595)", 44, True, 138, "Charity's 411 World", 595),
-        ("Primary Tagline (<595)", 14, True, 138, "Adventure \u2022 Create \u2022 Connect  |  Same World, Brighter Stories", 595),
-        ("Primary Mission1 (<595)", 14, False, 28, "Bridging communication, diversity & togetherness \u2014 online and in person.", 595),
-        ("Primary Mission2 (<595)", 14, False, 28, "Helping neurodivergent & different thinkers discover their special powers.", 595),
+        ("Primary Title (<434)", 33, True, 116, "Charity's 411 World", 434),
+        ("Primary Tag1 (<434)", 13, True, 116, "Adventure \u2022 Create \u2022 Connect", 434),
+        ("Primary Mission1 (<434)", 13, False, 24, "Bridging communication, diversity & togetherness", 434),
+        ("Primary Mission3 (<434)", 13, False, 24, "& different thinkers discover their special powers.", 434),
+        ("Primary Foot (<434)", 11, True, 24, "From Black & White into Living Color  \u2022  charitys411world.itch.io", 434),
+        ("Primary StageLbl (<865)", 11, True, 666, "WITH THE CO-OP STREAMING CREW", 865),
         ("Crew Title1 (<420)", 36, True, 116, "Charity's 411", 420),
         ("Crew Sub (<420)", 15, True, 24, "Co-Op Streaming Crew & Creator Studio", 420),
         ("Crew Body1 (<420)", 13, False, 24, "Diversity with togetherness \u2014 gaming, apps,", 420),
