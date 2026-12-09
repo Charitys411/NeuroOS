@@ -63,9 +63,10 @@ Spread across **Charity's 411 World**, every planner edition carries its own moo
 
 ---
 
-## Edit Theme Color Codes (exact hex codes for "Edit theme" on itch.io!)
-- **Background:** `#070B16`
-- **Background 2 (Content box):** `#0D1322`
-- **Text:** `#F4F7FF`
-- **Link / Button:** `#00E5FF`
-- **Button Text:** `#050811`
+## Edit Theme Color Codes (exact hex codes for "Edit theme" on itch.io — Zero-Clash Seamless Velvet!)
+- **BG (Background):** `#0D0C14`
+- **BG2 (Content blocks/cards):** `#12111D`
+- **Text:** `#F1F5F9`
+- **Link:** `#00E5FF`
+- **Button:** `#9D4EDD`
+- **Background Image:** `16_itchio_bg_seamless_velvet_static_1920x1080.png` (or `17_itchio_bg_seamless_velvet_animated.gif`) → Align `Center`, Repeat `No repeat`, ☑ `Fixed`
