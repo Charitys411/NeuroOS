@@ -46,6 +46,7 @@ SCRATCH_CIRCUIT_DIR = (
 
 ZELDA_CHARITY_PATH = os.path.join(MEDIA_DIR, "step_2699_media_2.png")
 COOP_CREW_PATH = os.path.join(MEDIA_DIR, "step_2699_media_4.png")
+CREW_MODEL_SHEET_PATH = r"C:\Users\grice\Downloads\Neon Co-Op Crew Model Sheet.png"
 FLAREE_SHEET_PATH = os.path.join(MEDIA_DIR, "step_2699_media_5.png")
 AWAKENED_LOGO_REAL_PHOENIX = os.path.join(
     LOGO_DIR, "05_awakened_logo_real_phoenix_transparent_1024x1024.png"
@@ -266,6 +267,189 @@ def extract_zelda_charity_cutout(upper_body_ratio=0.72):
     return out
 
 
+def extract_main_bw_charity_cutout():
+    """Extract Charity's MAIN Black & White Crew-outfit avatar cleanly onto transparent alpha
+    from Neon Co-Op Crew Model Sheet.png (with automatic fallback to Neon Co-Op Crew Concept Board).
+    Preserves 100% of her black-and-white C+Infinity jacket, glasses, headphones & golden-blonde hair
+    while removing the dark studio backdrop and outer amber glow streaks cleanly.
+    """
+    src_path = CREW_MODEL_SHEET_PATH if os.path.exists(CREW_MODEL_SHEET_PATH) else COOP_CREW_PATH
+    im = Image.open(src_path).convert("RGB")
+    if src_path == CREW_MODEL_SHEET_PATH:
+        crop = im.crop((152, 108, 378, 446))
+    else:
+        crop = im.crop((152, 118, 355, 430))
+
+    arr = np.array(crop, dtype=np.float32)
+    h, w, _ = arr.shape
+    lum = arr.mean(axis=2)
+    r, g_ch, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    yy, xx = np.mgrid[0:h, 0:w]
+
+    # Outer backdrop candidates: dark obsidian charcoal + outer amber/reddish halo streaks
+    dark_bg = lum < 52.0
+    amber_bg = (b < 48.0) & (r - b > 32.0) & (lum < 118.0) & ((r - g_ch > 28.0) | (lum < 72.0))
+    top_corner_bg = (yy < 38) & (lum < 88.0)
+    # Trim the thin horizontal neon divider streak protruding at far left/right mid-elbow (y ~ 158..206)
+    side_streak = ((xx < 22) | (xx > w - 22)) & (yy >= 158) & (yy <= 206)
+    bg_cand = dark_bg | amber_bg | top_corner_bg | side_streak
+
+    # Strictly protect her core head, glasses, hair, and black-and-white Crew jacket interior
+    cx_h, cy_h = w * 0.51, h * 0.26
+    cx_t, cy_t = w * 0.48, h * 0.65
+    core = (
+        (((xx - cx_h) / (w * 0.22)) ** 2 + ((yy - cy_h) / (h * 0.17)) ** 2 <= 1.0)
+        | (((xx - cx_t) / (w * 0.25)) ** 2 + ((yy - cy_t) / (h * 0.26)) ** 2 <= 1.0)
+    )
+    bg_cand = bg_cand & (~core)
+
+    visited = np.zeros((h, w), dtype=bool)
+    q = deque()
+    for x in range(w):
+        if bg_cand[0, x]:
+            visited[0, x] = True
+            q.append((0, x))
+    for y in range(h):
+        if bg_cand[y, 0]:
+            visited[y, 0] = True
+            q.append((y, 0))
+        if bg_cand[y, w - 1]:
+            visited[y, w - 1] = True
+            q.append((y, w - 1))
+
+    while q:
+        cy, cx = q.popleft()
+        for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+            if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and bg_cand[ny, nx]:
+                visited[ny, nx] = True
+                q.append((ny, nx))
+
+    fg = keep_largest_component(~visited)
+
+    fg_img = Image.fromarray((fg.astype(np.uint8) * 255), mode="L")
+    fg_closed = fg_img.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+    alpha_soft = fg_closed.filter(ImageFilter.GaussianBlur(radius=1.1))
+    a_np = np.clip((np.array(alpha_soft, dtype=np.float32) - 34.0) * (255.0 / 205.0), 0.0, 255.0)
+
+    # Gently dissolve bottom 34px into the obsidian stage
+    fade_h = 34
+    y_grad = np.linspace(1.0, 0.0, fade_h, dtype=np.float32)[:, None]
+    a_np[h - fade_h : h, :] *= y_grad
+
+    clean_rgb = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB")
+    clean_rgb = ImageEnhance.Contrast(clean_rgb).enhance(1.05)
+    clean_rgb = ImageEnhance.Sharpness(clean_rgb).enhance(1.12)
+
+    rgba = np.dstack([np.array(clean_rgb, dtype=np.uint8), a_np.astype(np.uint8)])
+    out = Image.fromarray(rgba, mode="RGBA")
+    bbox = out.getbbox()
+    if bbox:
+        out = out.crop(bbox)
+    return out
+
+
+def build_seamless_velvet_backdrop(w, h, phase=0.0, wing_strength=1.0, include_stars=True):
+    """Build a truly seamless, zero-clash velvety obsidian (#0D0C14) backdrop designed specifically
+    for itch.io pages:
+    - Central reading lane (x = 22%..78%, >1075px on 1920w) is pure calm #0D0C14 so itch.io's
+      content blocks melt seamlessly with ZERO clashing stripes, grids, or hard borders.
+    - Far Left Wing: whisper-soft monochrome silver-white silk mist (honoring B&W roots).
+    - Far Right Wing: whisper-soft muted Signature Prism mist (violet/cyan/rose emerging gently).
+    - Smooth top & bottom fade into #0D0C14 for infinite scroll continuity.
+    """
+    base_rgb = np.array([13.0, 12.0, 20.0], dtype=np.float32)  # exact #0D0C14
+    arr = np.broadcast_to(base_rgb, (h, w, 3)).copy()
+
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    xn = xx / max(1.0, w - 1.0)
+    yn = yy / max(1.0, h - 1.0)
+
+    v_env = np.maximum(0.0, np.sin(np.clip(yn, 0.0, 1.0) * math.pi)) ** 0.55
+
+    left_wing = np.clip((0.24 - xn) / 0.24, 0.0, 1.0)
+    left_wing = (left_wing * left_wing * (3.0 - 2.0 * left_wing)) * v_env
+
+    right_wing = np.clip((xn - 0.76) / 0.24, 0.0, 1.0)
+    right_wing = (right_wing * right_wing * (3.0 - 2.0 * right_wing)) * v_env
+
+    breath_l = (0.94 + 0.12 * math.sin(phase)) * wing_strength
+    breath_r = (0.94 + 0.12 * math.cos(phase)) * wing_strength
+
+    l_cloud1 = np.exp(-(((xn - 0.04) / 0.16) ** 2 + ((yn - 0.36 + 0.03 * math.sin(phase)) / 0.36) ** 2))
+    l_cloud2 = np.exp(-(((xn - 0.10) / 0.14) ** 2 + ((yn - 0.70 - 0.02 * math.sin(phase)) / 0.34) ** 2))
+    l_mist = (0.72 * l_cloud1 + 0.48 * l_cloud2) * left_wing * breath_l
+    arr[:, :, 0] += l_mist * 16.0
+    arr[:, :, 1] += l_mist * 17.0
+    arr[:, :, 2] += l_mist * 21.0
+
+    r_violet = np.exp(-(((xn - 0.94) / 0.17) ** 2 + ((yn - 0.34 - 0.03 * math.cos(phase)) / 0.34) ** 2)) * right_wing * breath_r
+    r_cyan = np.exp(-(((xn - 0.91) / 0.15) ** 2 + ((yn - 0.64 + 0.03 * math.sin(phase)) / 0.32) ** 2)) * right_wing * breath_r
+    r_rose = np.exp(-(((xn - 0.97) / 0.12) ** 2 + ((yn - 0.50) / 0.24) ** 2)) * right_wing * breath_r
+
+    arr += r_violet[:, :, None] * np.array([157.0, 78.0, 221.0]) * 0.11
+    arr += r_cyan[:, :, None] * np.array([0.0, 229.0, 255.0]) * 0.08
+    arr += r_rose[:, :, None] * np.array([255.0, 72.0, 155.0]) * 0.06
+
+    canvas = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB").convert("RGBA")
+
+    if include_stars:
+        dust = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        dd = ImageDraw.Draw(dust)
+        rng = np.random.default_rng(41109)
+        n_stars = 76 if w >= 1200 else 44
+        for i in range(n_stars):
+            is_left = (i % 2 == 0)
+            sx = int(rng.uniform(0.015, 0.175) * w) if is_left else int(rng.uniform(0.825, 0.985) * w)
+            sy = int(rng.uniform(0.06, 0.94) * h)
+            edge_w = max(0.0, (0.18 - sx / w) / 0.16) if is_left else max(0.0, (sx / w - 0.82) / 0.16)
+            twinkle = 0.72 + 0.28 * math.sin(phase + i * 0.9)
+            al = int(np.clip(rng.uniform(32, 88) * edge_w * twinkle, 12, 88))
+            if is_left:
+                col = (232, 236, 248, al)
+            else:
+                palette = [(180, 240, 255), (210, 175, 255), (255, 190, 225), (255, 235, 185)]
+                col = palette[i % len(palette)] + (al,)
+            r_px = 1 if (i % 5 != 0) else 2
+            dd.ellipse((sx - r_px, sy - r_px, sx + r_px, sy + r_px), fill=col)
+        canvas = Image.alpha_composite(canvas, dust)
+
+    return canvas
+
+
+def build_crew_portraits_strip(strip_w=565, tile_h=256, brightness=1.0, blur_r=0.0):
+    """Extract ONLY the 4 Co-Op Crew upper hero portraits (y=116..430, strictly ABOVE the
+    y=436 horizontal divider — ZERO bio text and ZERO lower character-sheet turnaround parts!)
+    and cross-fade them seamlessly side-by-side into a crisp stage strip.
+    """
+    crew = Image.open(COOP_CREW_PATH).convert("RGB")
+    portrait_boxes = [
+        (148, 116, 438, 430),   # Charity (B&W + Phoenix glow)
+        (572, 116, 836, 430),   # Alesa
+        (962, 116, 1256, 430),  # LaTisha
+        (1394, 116, 1666, 430), # Kenny
+    ]
+    slot_w = strip_w // 4
+    tile_w = slot_w + 22
+    strip = Image.new("RGBA", (strip_w, tile_h), (0, 0, 0, 0))
+    for i, bx in enumerate(portrait_boxes):
+        p = crew.crop(bx)
+        t_cov = fit_cover_img(p, tile_w, tile_h)
+        if blur_r > 0:
+            t_cov = t_cov.filter(ImageFilter.GaussianBlur(radius=blur_r))
+        if brightness != 1.0:
+            t_cov = ImageEnhance.Brightness(t_cov).enhance(brightness)
+        t_cov = ImageEnhance.Contrast(t_cov).enhance(1.05).convert("RGBA")
+        ty, tx = np.mgrid[0:tile_h, 0:tile_w].astype(np.float32)
+        fl = np.clip(tx / (24.0 if i > 0 else 56.0), 0.0, 1.0)
+        fr = np.clip((tile_w - 1 - tx) / (24.0 if i < 3 else 26.0), 0.0, 1.0)
+        ft = np.clip(ty / 24.0, 0.0, 1.0)
+        fb = np.clip((tile_h - 1 - ty) / 36.0, 0.0, 1.0)
+        t_cov.putalpha(Image.fromarray((((fl * fr * ft * fb) ** 0.88) * 248).astype(np.uint8), mode="L"))
+        px_i = max(0, min(strip_w - tile_w, i * slot_w - (8 if i > 0 else 0)))
+        strip.alpha_composite(t_cov, (px_i, 0))
+    return strip
+
+
 def extract_flaree_medallion(tile="creative", size=104):
     """Create a gleaming circular collector's medallion of Flaree The Phoenix (zero cutout fringes!)."""
     sheet = Image.open(FLAREE_SHEET_PATH).convert("RGBA")
@@ -478,111 +662,107 @@ def draw_crisp_pill(canvas, x, y, text, font, border_col, text_col=(246, 248, 25
     return pw, ph
 
 
-def composite_crew_stage_backdrop(canvas, target_w=585, x_right_pad=0, brightness=0.68, blur_r=0.9):
-    """Composite the full Co-Op Streaming Crew (cropped cleanly to upper portraits y=118..605,
-    omitting header and lower character-sheet sections) as an illuminated stage behind Charity!
+def composite_crew_stage_backdrop(canvas, target_w=575, x_right_pad=0, brightness=0.58, blur_r=0.9):
+    """Composite the 4 Co-Op Streaming Crew upper hero portraits (STRICTLY y=116..430 —
+    ZERO bio text and ZERO lower character-sheet parts!) as an illuminated stage behind Charity!
     """
     W, H = canvas.size
-    crew = Image.open(COOP_CREW_PATH).convert("RGB")
-    crew_crop = crew.crop((14, 118, 1658, 605))
-    target_h = int(crew_crop.height * (target_w / crew_crop.width))
-    # Scale to comfortably fill vertical stage height (~275px) while preserving aspect ratio
-    min_h = 250
-    if target_h < min_h:
-        target_h = min_h
-        target_w = int(crew_crop.width * (target_h / crew_crop.height))
-    crew_r = crew_crop.resize((target_w, target_h), Image.Resampling.LANCZOS)
-    if crew_r.width > 590:
-        # Center-crop horizontally to 590px so all 4 crew faces stay bold and unclipped
-        x0 = (crew_r.width - 590) // 2
-        crew_r = crew_r.crop((x0, 0, x0 + 590, target_h))
-    if blur_r > 0:
-        crew_r = crew_r.filter(ImageFilter.GaussianBlur(radius=blur_r))
-    crew_r = ImageEnhance.Brightness(crew_r).enhance(brightness)
-    crew_r = ImageEnhance.Contrast(crew_r).enhance(1.06).convert("RGBA")
-
-    cw, ch = crew_r.size
-    yy, xx = np.mgrid[0:ch, 0:cw].astype(np.float32)
-    left_f = np.clip(xx / 115.0, 0.0, 1.0)
-    right_f = np.clip((cw - 1 - xx) / 22.0, 0.0, 1.0)
-    top_f = np.clip(yy / 28.0, 0.0, 1.0)
-    bot_f = np.clip((ch - 1 - yy) / 42.0, 0.0, 1.0)
-    mask = (left_f * right_f * top_f * bot_f) ** 0.9
-    crew_r.putalpha(Image.fromarray((mask * 238).astype(np.uint8), mode="L"))
-
-    cx = W - cw - x_right_pad
-    cy = (H - ch) // 2 + 2
+    strip = build_crew_portraits_strip(strip_w=target_w, tile_h=258, brightness=brightness, blur_r=blur_r)
+    cx = W - strip.width - x_right_pad
+    cy = (H - strip.height) // 2 + 4
     out = canvas.copy()
-    out.alpha_composite(crew_r, (cx, cy))
+    out.alpha_composite(strip, (cx, cy))
     return out
 
 
-def generate_primary_zelda_banner():
+def generate_primary_main_bw_banner():
     """1. Primary Creator Hub Banner (960x368):
-    Spotless transparent Zelda-Inspired Adventure Charity standing proudly in front of her
-    full Co-Op Streaming Crew illuminated stage + Awakened B&W->Prism C+Infinity Logo + Flaree!
+    Charity's MAIN White & Black Crew-outfit Avatar standing proudly as a spotless transparent
+    hero in front of her full Co-Op Streaming Crew illuminated upper-portrait stage, harmonized
+    onto the exact #0D0C14 seamless obsidian velvet palette so it NEVER clashes on itch.io!
     """
     W, H = 960, 368
-    canvas = build_dark_circuit_prism_backdrop(W, H, frame_idx=4, center_calm_width=0.0)
+    base_rgb = np.array([13.0, 12.0, 20.0], dtype=np.float32)  # exact #0D0C14
+    arr = np.broadcast_to(base_rgb, (H, W, 3)).copy()
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    xn = xx / max(1.0, W - 1.0)
+    yn = yy / max(1.0, H - 1.0)
 
-    # Full Co-Op Streaming Crew glowing behind her like a concert/gaming stage!
-    canvas = composite_crew_stage_backdrop(canvas, target_w=580, x_right_pad=0, brightness=0.66, blur_r=0.9)
+    # Subtle B&W silver silk mist on far left -> soft muted prism glow behind the right Crew stage
+    left_silk = np.exp(-(((xn - 0.16) / 0.25) ** 2 + ((yn - 0.45) / 0.55) ** 2))
+    arr[:, :, 0] += left_silk * 13.0
+    arr[:, :, 1] += left_silk * 14.0
+    arr[:, :, 2] += left_silk * 18.0
 
-    # Sweeping luminous prism light trails uniting the B&W left & Crew stage right
-    canvas = draw_crew_style_prism_ribbons(canvas, y_bottom_anchor=0.91, y_top_anchor=0.07)
+    prism_t = np.clip((xn - 0.42) * 0.95 + (yn - 0.15) * 0.30, 0.0, 1.0)
+    prism_col = sample_prism_rgb(prism_t)
+    right_aura = np.exp(-(((xn - 0.78) / 0.30) ** 2 + ((yn - 0.48) / 0.52) ** 2))
+    arr += prism_col * (right_aura[:, :, None] * 0.14)
 
-    # Hero Zelda-Inspired Adventure Charity (100% blotch-free transparent cutout in front of the Crew stage!)
-    zelda = extract_zelda_charity_cutout(upper_body_ratio=0.72)
-    # Also export standalone spotless transparent PNG for Charity to reuse in OBS/Canva/YouTube!
-    zelda_export_path = os.path.join(LOGO_DIR, "07_zelda_charity_clean_transparent.png")
-    zelda.save(zelda_export_path, "PNG", optimize=True)
+    canvas = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB").convert("RGBA")
 
-    z_h = 362
-    z_w = int(zelda.width * (z_h / zelda.height))
-    zelda_resized = zelda.resize((z_w, z_h), Image.Resampling.LANCZOS)
+    # Full Co-Op Streaming Crew glowing behind her like a stage (strictly upper portraits y=116..430!)
+    canvas = composite_crew_stage_backdrop(canvas, target_w=575, x_right_pad=0, brightness=0.56, blur_r=0.9)
 
-    # Crisp cinematic depth shadow + subtle cyan/gold edge rim behind Zelda Charity so she pops cleanly in front of the Crew stage!
-    zx = 602
-    zy = 6
-    z_alpha = zelda_resized.split()[3]
+    # Whisper-soft sweeping B&W -> Prism light trails uniting the left & Crew stage right
+    canvas = draw_crew_style_prism_ribbons(canvas, y_bottom_anchor=0.92, y_top_anchor=0.06)
 
-    # Deep dark drop-shadow behind her silhouette (gives true foreground-vs-stage depth!)
-    z_shadow = Image.new("RGBA", zelda_resized.size, (4, 3, 10, 230))
-    z_shadow.putalpha(z_alpha)
-    z_shadow = z_shadow.filter(ImageFilter.GaussianBlur(radius=11))
-    canvas.alpha_composite(z_shadow, (zx - 6, zy + 4))
-    canvas.alpha_composite(z_shadow, (zx + 6, zy + 4))
+    # Hero MAIN Black & White Crew-outfit Charity (spotless transparent cutout standing in front of Crew stage!)
+    bw_charity = extract_main_bw_charity_cutout()
+    bw_export_path = os.path.join(LOGO_DIR, "08_main_bw_charity_clean_transparent.png")
+    bw_charity.save(bw_export_path, "PNG", optimize=True)
 
-    # Subtle cyan-violet rim light tight to her silhouette (zero bright white blotch!)
-    z_rim = Image.new("RGBA", zelda_resized.size, (0, 229, 255, 95))
-    z_rim.putalpha(z_alpha)
-    z_rim = z_rim.filter(ImageFilter.GaussianBlur(radius=5))
-    canvas.alpha_composite(z_rim, (zx - 2, zy))
+    # Preserve Zelda Adventure Console cutout export too
+    if not os.path.exists(os.path.join(LOGO_DIR, "07_zelda_charity_clean_transparent.png")):
+        extract_zelda_charity_cutout(upper_body_ratio=0.72).save(
+            os.path.join(LOGO_DIR, "07_zelda_charity_clean_transparent.png"), "PNG", optimize=True
+        )
 
-    canvas.alpha_composite(zelda_resized, (zx, zy))
+    c_h = 352
+    c_w = int(bw_charity.width * (c_h / bw_charity.height))
+    bw_resized = bw_charity.resize((c_w, c_h), Image.Resampling.LANCZOS)
 
-    # Adorable Flaree (Creative Projects) Collector Medallion perched cleanly in bottom-right!
-    flaree_med = extract_flaree_medallion(tile="creative", size=88)
-    canvas.alpha_composite(flaree_med, (W - 100, H - 98))
+    # Position Main B&W Charity proudly in front of the Crew stage
+    cx_hero = 632
+    cy_hero = H - c_h
+    c_alpha = bw_resized.split()[3]
 
-    # Subtle dark scrim on left text lane for effortless low-vision readability
+    # Deep dark cinematic drop-shadow behind her silhouette for true foreground-vs-stage separation
+    c_shadow = Image.new("RGBA", bw_resized.size, (5, 4, 11, 235))
+    c_shadow.putalpha(c_alpha)
+    c_shadow = c_shadow.filter(ImageFilter.GaussianBlur(radius=12))
+    canvas.alpha_composite(c_shadow, (cx_hero - 7, cy_hero + 4))
+    canvas.alpha_composite(c_shadow, (cx_hero + 7, cy_hero + 4))
+
+    # Crisp subtle silver-cyan rim light tight to her silhouette (honoring B&W -> Color!)
+    c_rim = Image.new("RGBA", bw_resized.size, (215, 240, 255, 86))
+    c_rim.putalpha(c_alpha)
+    c_rim = c_rim.filter(ImageFilter.GaussianBlur(radius=4))
+    canvas.alpha_composite(c_rim, (cx_hero - 2, cy_hero))
+
+    canvas.alpha_composite(bw_resized, (cx_hero, cy_hero))
+
+    # Adorable Flaree (Creative Projects) Collector Medallion perched cleanly in bottom-right
+    flaree_med = extract_flaree_medallion(tile="creative", size=86)
+    canvas.alpha_composite(flaree_med, (W - 98, H - 96))
+
+    # Soft #0D0C14 left reading scrim for effortless low-vision contrast & seamless page blend
     sarr = np.zeros((H, W, 4), dtype=np.uint8)
-    xx = np.linspace(0.0, 1.0, W)[None, :]
-    left_mask = np.clip((0.62 - xx) / 0.18, 0.0, 1.0)
-    sarr[:, :, 0] = 8
-    sarr[:, :, 1] = 7
-    sarr[:, :, 2] = 15
-    sarr[:, :, 3] = (left_mask * 150).astype(np.uint8)
+    xx_1 = np.linspace(0.0, 1.0, W)[None, :]
+    left_mask = np.clip((0.63 - xx_1) / 0.19, 0.0, 1.0)
+    sarr[:, :, 0] = 13
+    sarr[:, :, 1] = 12
+    sarr[:, :, 2] = 20
+    sarr[:, :, 3] = (left_mask * 165).astype(np.uint8)
     canvas = Image.alpha_composite(canvas, Image.fromarray(sarr, mode="RGBA"))
 
-    # --- LEFT HERO IDENTITY BLOCK (x = 26..585) ---
+    # --- LEFT HERO IDENTITY BLOCK (x = 26..590) ---
     f_eyebrow = g.load_font(12, bold=True)
     f_title = g.load_font(44, bold=True)
     f_tagline_fit = g.load_font(14, bold=True)
     f_mission = g.load_font(14, bold=False)
     f_pill = g.load_font(12, bold=True)
 
-    # 1) Top Eyebrow Badge — Official Business Packet Brand Phrase
     draw_crisp_pill(
         canvas,
         28,
@@ -593,7 +773,6 @@ def generate_primary_zelda_banner():
         text_col=(218, 248, 255),
     )
 
-    # 2) Awakened Original B&W C+Infinity -> Living Color + Real Phoenix Logo Emblem
     if os.path.exists(AWAKENED_LOGO_REAL_PHOENIX):
         logo = Image.open(AWAKENED_LOGO_REAL_PHOENIX).convert("RGBA")
         lb = logo.getbbox()
@@ -602,23 +781,20 @@ def generate_primary_zelda_banner():
         logo_size = 104
         logo.thumbnail((logo_size, logo_size), Image.Resampling.LANCZOS)
         eh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(eh).ellipse((18, 56, 138, 176), fill=(157, 78, 221, 75))
+        ImageDraw.Draw(eh).ellipse((18, 56, 138, 176), fill=(157, 78, 221, 70))
         eh = eh.filter(ImageFilter.GaussianBlur(radius=16))
         canvas = Image.alpha_composite(canvas, eh)
         canvas.alpha_composite(logo, (26, 62 + (logo_size - logo.height) // 2))
 
-    # 3) Hero Title with Layered Deep Drop Shadow + Crisp Rim Glow
     title_x = 138
     title_y = 66
     cab.draw_hero_title_shadow(canvas, title_x, title_y, "Charity's 411 World", f_title)
 
-    # 4) Adventure Tagline straight from her favorite Zelda sheet!
     d = ImageDraw.Draw(canvas)
     tagline = "Adventure \u2022 Create \u2022 Connect  |  Same World, Brighter Stories"
     d.text((title_x + 1, 127), tagline, font=f_tagline_fit, fill=(4, 4, 10, 235))
     d.text((title_x, 126), tagline, font=f_tagline_fit, fill=(250, 214, 92, 255))
 
-    # 5) Sleek B&W -> Prism Divider Rule
     rule_y = 160
     for rx in range(28, 568):
         t = (rx - 28) / 540.0
@@ -629,7 +805,6 @@ def generate_primary_zelda_banner():
             c = (int(pc[0]), int(pc[1]), int(pc[2]), 235)
         d.line([(rx, rule_y), (rx, rule_y + 2)], fill=c)
 
-    # 6) Heartfelt Mission Copy (Two crisp, high-contrast lines)
     m1 = "Bridging communication, diversity & togetherness \u2014 online and in person."
     m2 = "Helping neurodivergent & different thinkers discover their special powers."
     d.text((29, 179), m1, font=f_mission, fill=(4, 4, 10, 230))
@@ -637,7 +812,6 @@ def generate_primary_zelda_banner():
     d.text((29, 203), m2, font=f_mission, fill=(4, 4, 10, 230))
     d.text((28, 202), m2, font=f_mission, fill=(208, 222, 246, 255))
 
-    # 7) Clean Creator Pillar Pills (trade-name-safe across VERSENARY/VERSENARIES & Depthbound!)
     pillars = [
         ("Games & Apps", (0, 229, 255)),
         ("P.I.C.K.Y. Planner", (168, 85, 247)),
@@ -650,20 +824,18 @@ def generate_primary_zelda_banner():
         pw, _ = draw_crisp_pill(canvas, px, py, label, f_pill, border_col=col)
         px += pw + 10
 
-    # 8) Bottom-left B&W -> Color Origin Accent Note + Official Hub URL
     f_foot = g.load_font(12, bold=True)
     foot_txt = "From Black & White into Living Color  \u2022  charitys411world.itch.io"
     d.text((29, 319), foot_txt, font=f_foot, fill=(4, 4, 10, 230))
     d.text((28, 318), foot_txt, font=f_foot, fill=(185, 202, 232, 245))
 
-    # Subtle 4-point starlight sparkles
     canvas = draw_star_sparkles(
         canvas,
         [
-            (552, 44, 7, (255, 245, 210, 220)),
-            (580, 128, 5, (0, 229, 255, 210)),
-            (922, 42, 6, (250, 204, 21, 220)),
-            (468, 32, 5, (255, 255, 255, 200)),
+            (560, 44, 6, (255, 245, 210, 210)),
+            (592, 128, 5, (0, 229, 255, 200)),
+            (922, 42, 6, (250, 204, 21, 210)),
+            (468, 32, 5, (255, 255, 255, 190)),
         ],
     )
 
@@ -672,43 +844,37 @@ def generate_primary_zelda_banner():
     out.save(out_path, "PNG", optimize=True)
     os.makedirs(DOCS_SHOWCASE, exist_ok=True)
     shutil.copy2(out_path, os.path.join(DOCS_SHOWCASE, "creator_universe_banner.png"))
-    return out_path, zelda_resized.size
+    return out_path, bw_resized.size
 
 
 def generate_coop_crew_banner():
-    """2. Alternate Co-Op Streaming Crew Gaming Banner (960x368) — clean upper portraits only!"""
+    """2. Alternate Co-Op Streaming Crew Gaming Banner (960x368) — STRICT upper portraits ONLY!"""
     W, H = 960, 368
-    canvas = build_dark_circuit_prism_backdrop(W, H, frame_idx=8, center_calm_width=0.0)
+    base_rgb = np.array([13.0, 12.0, 20.0], dtype=np.float32)  # unified #0D0C14 velvet base
+    arr = np.broadcast_to(base_rgb, (H, W, 3)).copy()
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    xn = xx / max(1.0, W - 1.0)
+    yn = yy / max(1.0, H - 1.0)
+    left_silk = np.exp(-(((xn - 0.14) / 0.24) ** 2 + ((yn - 0.45) / 0.55) ** 2))
+    arr[:, :, 0] += left_silk * 13.0
+    arr[:, :, 1] += left_silk * 14.0
+    arr[:, :, 2] += left_silk * 18.0
+    canvas = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB").convert("RGBA")
 
-    # Crop Co-Op Crew cleanly to upper portraits (y=118..595) — ZERO header and ZERO bottom sheet parts!
-    crew = Image.open(COOP_CREW_PATH).convert("RGB")
-    crew_crop = crew.crop((14, 118, 1658, 595))
-    target_w = 550
-    target_h = int(crew_crop.height * (target_w / crew_crop.width))
-    crew_resized = crew_crop.resize((target_w, target_h), Image.Resampling.LANCZOS).convert("RGBA")
-
-    # Soft feathered mask on all 4 edges so the obsidian Crew melts seamlessly into our backdrop!
-    cw, ch = crew_resized.size
-    yy, xx = np.mgrid[0:ch, 0:cw].astype(np.float32)
-    left_f = np.clip(xx / 62.0, 0.0, 1.0)
-    right_f = np.clip((cw - 1 - xx) / 24.0, 0.0, 1.0)
-    top_f = np.clip(yy / 22.0, 0.0, 1.0)
-    bot_f = np.clip((ch - 1 - yy) / 36.0, 0.0, 1.0)
-    mask = (left_f * right_f * top_f * bot_f) ** 0.85
-    crew_resized.putalpha(Image.fromarray((mask * 255).astype(np.uint8), mode="L"))
-
-    cx = W - cw - 6
-    cy = (H - ch) // 2 + 2
-    canvas.alpha_composite(crew_resized, (cx, cy))
+    # All 4 Crew upper portraits side-by-side (strictly y=116..430 — ZERO bottom character-sheet parts!)
+    strip = build_crew_portraits_strip(strip_w=556, tile_h=254, brightness=1.0, blur_r=0.0)
+    cx = W - strip.width - 8
+    cy = (H - strip.height) // 2 + 2
+    canvas.alpha_composite(strip, (cx, cy))
 
     # Sweeping prism trails over top and bottom tying both halves together
     canvas = draw_crew_style_prism_ribbons(canvas, y_bottom_anchor=0.91, y_top_anchor=0.07)
 
-    # Left identity scrim
+    # Left identity scrim (unified #0D0C14)
     sarr = np.zeros((H, W, 4), dtype=np.uint8)
     xx_w = np.linspace(0.0, 1.0, W)[None, :]
     lmask = np.clip((0.50 - xx_w) / 0.14, 0.0, 1.0)
-    sarr[:, :, :3] = [8, 7, 15]
+    sarr[:, :, :3] = [13, 12, 20]
     sarr[:, :, 3] = (lmask * 135).astype(np.uint8)
     canvas = Image.alpha_composite(canvas, Image.fromarray(sarr, mode="RGBA"))
 
@@ -772,78 +938,86 @@ def generate_coop_crew_banner():
     return out_path
 
 
-def generate_dark_circuit_prism_backgrounds():
-    """3. Generate Static (1920x1080 PNG) + Animated (< 2.4 MB GIF) Dark Circuit B&W->Prism backgrounds
-    from Charity's actual 4K Vecteezy moving dark circuit board video frames!
+def generate_seamless_velvet_backgrounds():
+    """3. Generate truly seamless, zero-clash Static (1920x1080 PNG) + Animated (< 1.2 MB GIF)
+    Velvet Obsidian (#0D0C14) itch.io backgrounds:
+    - Pure solid #0D0C14 across the entire central reading column (x = 22%..78%) so itch.io's
+      content blocks melt in smoothly with ZERO clashing grids, stripes, or hard borders.
+    - Far-left edge: whisper-soft monochrome silver-white silk mist (honoring B&W roots).
+    - Far-right edge: whisper-soft muted Signature Prism violet/cyan/rose mist emerging gently.
     """
     # A) High-res 1920x1080 static PNG
-    static_img = build_dark_circuit_prism_backdrop(1920, 1080, frame_idx=4, center_calm_width=0.52)
-    static_path = os.path.join(ITCH_DIR, "14_itchio_bg_dark_circuit_prism_static_1920x1080.png")
+    static_img = build_seamless_velvet_backdrop(1920, 1080, phase=0.4, wing_strength=1.0, include_stars=True)
+    static_path = os.path.join(ITCH_DIR, "16_itchio_bg_seamless_velvet_static_1920x1080.png")
     static_img.convert("RGB").save(static_path, "PNG", optimize=True)
 
-    # B) Calm, sensory-safe smooth ping-pong GIF (< 2.4 MB) at 800x450 for itch.io (3 MB limit)
-    gw, gh = 800, 450
-    avail = sorted(
-        f for f in os.listdir(SCRATCH_CIRCUIT_DIR) if f.startswith("f_") and f.endswith(".png")
-    )
-    # Use 8 evenly spaced frames forward + reverse (14 total frames, 180ms/frame = ~2.5s calm slow breathing pulse)
-    idxs = [0, 2, 4, 6, 8, 10, 12, 14]
-    idxs = [i for i in idxs if i < len(avail)]
-    loop_idxs = idxs + list(reversed(idxs[1:-1]))
-
+    # B) Ultra-calm, sensory-safe 4-second breathing GIF (< 1.2 MB, well under itch.io's 3 MB limit)
+    gw, gh = 960, 540
+    n_frames = 16
     frames_rgb = []
-    for k, fi in enumerate(loop_idxs):
-        im = build_dark_circuit_prism_backdrop(gw, gh, frame_idx=fi, center_calm_width=0.52).convert("RGB")
-        # Gentle breathing luminosity modulation on prism wing for extra smoothness
-        phase = 0.5 - 0.5 * math.cos(2.0 * math.pi * k / max(1, len(loop_idxs)))
-        enh = ImageEnhance.Brightness(im).enhance(0.96 + 0.08 * phase)
-        frames_rgb.append(enh)
+    for k in range(n_frames):
+        ph = 2.0 * math.pi * k / n_frames
+        im = build_seamless_velvet_backdrop(gw, gh, phase=ph, wing_strength=1.0, include_stars=True).convert("RGB")
+        frames_rgb.append(im)
 
-    # Build a single shared 80-color palette from the middle frame so there's ZERO palette flicker & <2MB size
-    ref_pal = frames_rgb[len(frames_rgb) // 2].quantize(colors=80, method=Image.Quantize.MEDIANCUT)
-    pal_frames = [f.quantize(palette=ref_pal, dither=Image.Dither.FLOYDSTEINBERG) for f in frames_rgb]
+    # Shared 64-color palette with NO dither across the solid #0D0C14 center so center stays dead-flat #0D0C14
+    ref_pal = frames_rgb[0].quantize(colors=64, method=Image.Quantize.MEDIANCUT)
+    pal_frames = [f.quantize(palette=ref_pal, dither=Image.Dither.NONE) for f in frames_rgb]
 
-    gif_path = os.path.join(ITCH_DIR, "13_itchio_bg_dark_circuit_prism_animated.gif")
+    gif_path = os.path.join(ITCH_DIR, "17_itchio_bg_seamless_velvet_animated.gif")
     pal_frames[0].save(
         gif_path,
         save_all=True,
         append_images=pal_frames[1:],
-        duration=180,
+        duration=250,
         loop=0,
         optimize=True,
     )
     return static_path, gif_path
 
 
-def generate_zelda_flaree_profile_emblem():
-    """4. Square 1024x1024 Creator Profile Emblem: Zelda Charity + Flaree + Awakened B&W->Prism Crest."""
+def generate_main_bw_profile_emblem():
+    """4. Square 1024x1024 Creator Profile Emblem: Main Black & White Crew Charity + Fiery Phoenix
+    + Awakened B&W->Prism Crest + Flaree on unified Velvet Obsidian (#0D0C14).
+    """
     S = 1024
-    canvas = build_dark_circuit_prism_backdrop(S, S, frame_idx=6, center_calm_width=0.0)
-    canvas = draw_crew_style_prism_ribbons(canvas, y_bottom_anchor=0.88, y_top_anchor=0.10)
+    canvas = build_seamless_velvet_backdrop(S, S, phase=0.5, wing_strength=1.35, include_stars=True)
 
-    # Radiant halo behind portrait
+    # Subtle B&W -> Living Color studio aura behind main portrait
     halo = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     hd = ImageDraw.Draw(halo)
-    hd.ellipse((140, 80, 884, 824), fill=(0, 210, 255, 52))
-    hd.ellipse((230, 150, 840, 790), fill=(168, 85, 247, 50))
-    hd.ellipse((310, 120, 820, 620), fill=(250, 190, 50, 40))
-    halo = halo.filter(ImageFilter.GaussianBlur(radius=48))
+    hd.ellipse((110, 120, 620, 760), fill=(225, 232, 248, 34))
+    hd.ellipse((340, 100, 910, 780), fill=(157, 78, 221, 52))
+    hd.ellipse((420, 180, 920, 760), fill=(0, 229, 255, 38))
+    hd.ellipse((320, 140, 820, 620), fill=(250, 190, 55, 32))
+    halo = halo.filter(ImageFilter.GaussianBlur(radius=56))
     canvas = Image.alpha_composite(canvas, halo)
+
+    canvas = draw_crew_style_prism_ribbons(canvas, y_bottom_anchor=0.87, y_top_anchor=0.10)
 
     # Real Fiery Phoenix rising behind right shoulder
     if os.path.exists(PHOENIX_REAL_PATH):
-        phx = cab.cutout_phoenix_companion(target_h=560, flip_h=False)
+        phx = cab.cutout_phoenix_companion(target_h=540, flip_h=False)
         phx_w, phx_h = phx.size
-        canvas.alpha_composite(phx, (S - phx_w + 40, 36))
+        canvas.alpha_composite(phx, (S - phx_w + 46, 56))
 
-    # Zelda-Inspired Adventure Charity centered proudly
-    zelda = extract_zelda_charity_cutout(upper_body_ratio=0.68)
-    z_h = 910
-    z_w = int(zelda.width * (z_h / zelda.height))
-    zelda_r = zelda.resize((z_w, z_h), Image.Resampling.LANCZOS)
-    zx = (S - z_w) // 2 - 42
-    zy = 58
-    canvas.alpha_composite(zelda_r, (zx, zy))
+    # Main Black & White Crew Charity centered proudly
+    hero = extract_main_bw_charity_cutout()
+    h_h = 840
+    h_w = int(round(hero.width * (h_h / hero.height)))
+    hero_r = hero.resize((h_w, h_h), Image.Resampling.LANCZOS)
+    hx = (S - h_w) // 2 - 24
+    hy = 88
+
+    # Soft studio edge rim behind Main B&W Charity
+    alpha_h = hero_r.split()[3]
+    rim_img = Image.new("RGBA", (h_w + 48, h_h + 48), (0, 0, 0, 0))
+    rim_mask = Image.new("L", (h_w + 48, h_h + 48), 0)
+    rim_mask.paste(alpha_h, (24, 24))
+    rim_mask = rim_mask.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(radius=14))
+    rim_img.paste((220, 210, 255, 110), (0, 0), rim_mask)
+    canvas.alpha_composite(rim_img, (hx - 24, hy - 24))
+    canvas.alpha_composite(hero_r, (hx, hy))
 
     # Awakened B&W -> Living Color C+Infinity Crest in top-left corner
     if os.path.exists(AWAKENED_LOGO_REAL_PHOENIX):
@@ -855,15 +1029,15 @@ def generate_zelda_flaree_profile_emblem():
         canvas.alpha_composite(logo, (42, 42))
 
     # Flaree Collector Medallion in bottom-right corner
-    flaree_med = extract_flaree_medallion(tile="creative", size=220)
-    canvas.alpha_composite(flaree_med, (S - 252, S - 256))
+    flaree_med = extract_flaree_medallion(tile="creative", size=214)
+    canvas.alpha_composite(flaree_med, (S - 248, S - 252))
 
-    # Bottom clean title lockup scrim
+    # Bottom clean obsidian title lockup scrim
     sarr = np.zeros((S, S, 4), dtype=np.uint8)
     yy = np.linspace(0.0, 1.0, S)[:, None]
     bmask = np.clip((yy - 0.72) / 0.22, 0.0, 1.0)
-    sarr[:, :, :3] = [8, 7, 15]
-    sarr[:, :, 3] = (bmask * 215).astype(np.uint8)
+    sarr[:, :, :3] = [13, 12, 20]
+    sarr[:, :, 3] = (bmask * 228).astype(np.uint8)
     canvas = Image.alpha_composite(canvas, Image.fromarray(sarr, mode="RGBA"))
 
     f_t = g.load_font(60, bold=True)
@@ -872,7 +1046,7 @@ def generate_zelda_flaree_profile_emblem():
     d = ImageDraw.Draw(canvas)
     d.text((52, S - 74), "A World of Different Thinking  \u2022  Adventure \u2022 Create \u2022 Connect", font=f_s, fill=(250, 214, 92, 255))
 
-    out_path = os.path.join(LOGO_DIR, "06_zelda_charity_and_flaree_awakened_1024x1024.png")
+    out_path = os.path.join(LOGO_DIR, "06_main_bw_charity_awakened_1024x1024.png")
     canvas.convert("RGB").save(out_path, "PNG", optimize=True)
     return out_path
 
@@ -1186,18 +1360,18 @@ def main():
     if not ok:
         print("WARNING: Some text lines exceeded their target zone!")
 
-    p1, zsz = generate_primary_zelda_banner()
-    print(f"[1/4] Primary Zelda+Flaree+B&W->Prism Banner: {p1} ({os.path.getsize(p1)/1024:.1f} KB), zelda_cutout={zsz}")
+    p1, bwsz = generate_primary_main_bw_banner()
+    print(f"[1/5] Primary Main B&W Crew Charity + Stage Banner: {p1} ({os.path.getsize(p1)/1024:.1f} KB), bw_cutout={bwsz}")
 
     p2 = generate_coop_crew_banner()
-    print(f"[2/4] Alternate Co-Op Crew Banner: {p2} ({os.path.getsize(p2)/1024:.1f} KB)")
+    print(f"[2/5] Alternate Co-Op Crew Banner (Upper Portraits Only): {p2} ({os.path.getsize(p2)/1024:.1f} KB)")
 
-    p3s, p3g = generate_dark_circuit_prism_backgrounds()
-    print(f"[3/4] Dark Circuit Prism Static: {p3s} ({os.path.getsize(p3s)/1024:.1f} KB)")
-    print(f"      Dark Circuit Prism Animated GIF: {p3g} ({os.path.getsize(p3g)/1024/1024:.2f} MB)")
+    p3s, p3g = generate_seamless_velvet_backgrounds()
+    print(f"[3/5] Seamless Velvet Static BG: {p3s} ({os.path.getsize(p3s)/1024:.1f} KB)")
+    print(f"      Seamless Velvet Animated GIF: {p3g} ({os.path.getsize(p3g)/1024/1024:.2f} MB)")
 
-    p4 = generate_zelda_flaree_profile_emblem()
-    print(f"[4/5] Square Zelda+Flaree Awakened Emblem: {p4} ({os.path.getsize(p4)/1024:.1f} KB)")
+    p4 = generate_main_bw_profile_emblem()
+    print(f"[4/5] Square Main B&W Charity Awakened Emblem: {p4} ({os.path.getsize(p4)/1024:.1f} KB)")
 
     vp, dp, sp, gp = generate_upcoming_games_preview_kit()
     print(f"[5/5] Upcoming Games Showcase Banner: {gp} ({os.path.getsize(gp)/1024:.1f} KB)")
