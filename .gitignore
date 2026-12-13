@@ -11,7 +11,9 @@ captures/
 *.apk
 *.aab
 docs/tour.mp4
-!docs/*.apk
+# Release builds live on GitHub Releases, not in the repo
+# Debug screenshots belong in design-assets/screenshots/, not the repo root
+/*.png
 # Signing keys & tester-code PRIVATE keys must never be committed
 *.pk8
 *.jks
@@ -23,3 +25,4 @@ tools/voice_bundle/
 # Private internal business & family planning documents (never push publicly)
 business_docs/
 
+__pycache__/
