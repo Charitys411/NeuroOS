@@ -27,7 +27,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
 }
 
-val neuroVersion = "1.0.4"
+val neuroVersion = "1.0.5"
 
 compose.desktop {
     application {
