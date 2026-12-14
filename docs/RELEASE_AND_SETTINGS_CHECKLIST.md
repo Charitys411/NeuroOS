@@ -21,7 +21,7 @@ Your local `tools\butler\butler.exe` is already installed and logged in! To push
 
 ```powershell
 # NeuroOS (Web HTML5 + Windows Desktop):
-.\tools\publish-itch.ps1 -Target neuroos -ItchSlug "YOUR_ITCH_USERNAME/neuroos" -Version "1.0.4" -SkipBuild
+.\tools\publish-itch.ps1 -Target neuroos -ItchSlug "YOUR_ITCH_USERNAME/neuroos" -Version "1.0.5" -SkipBuild
 
 # Standalone P.I.C.K.Y. Planner (Windows Desktop):
 .\tools\publish-itch.ps1 -Target picky -ItchSlug "YOUR_ITCH_USERNAME/picky-planner" -Version "1.0.0" -SkipBuild
@@ -38,7 +38,7 @@ Your local `tools\butler\butler.exe` is already installed and logged in! To push
 - **Tonight after 8:47 PM PST (Upload Key Activates):**
   1. In Android Studio: **Build → Generate Signed App Bundle / APK → Android App Bundle → `app` → `release`**.
   2. Pick your **new upload keystore** (SHA1 ending in `...:84:A1:BB:DC`).
-  3. Upload the `.aab` (`versionCode = 5`, `versionName = "1.0.4"`) to your Play Console Closed Testing track.
+  3. Upload the `.aab` (`versionCode = 6`, `versionName = "1.0.5"`) to your Play Console Closed Testing track.
 
 ---
 

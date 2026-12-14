@@ -33,6 +33,6 @@ tasks.register<Zip>("packageItchIoZip") {
     description = "Packages the static HTML5 Web build into a single itch.io-ready zip with index.html at root."
     dependsOn("jsBrowserDistribution")
     from(layout.buildDirectory.dir("dist/js/productionExecutable"))
-    archiveFileName.set("NeuroOS-1.0.4-itchio-Web.zip")
+    archiveFileName.set("NeuroOS-1.0.5-itchio-Web.zip")
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
 }
