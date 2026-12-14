@@ -1,10 +1,12 @@
 import os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-output_dir = "play_store_graphics"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHOTS = os.path.join(ROOT, "design-assets", "screenshots")
+output_dir = os.path.join(ROOT, "play_store_graphics")
 os.makedirs(output_dir, exist_ok=True)
 
-logo_standalone_path = "app/src/main/res/drawable-nodpi/neuro_logo_n_standalone.png"
+logo_standalone_path = os.path.join(ROOT, "app", "src", "main", "res", "drawable-nodpi", "neuro_logo_n_standalone.png")
 logo_img = Image.open(logo_standalone_path).convert("RGBA")
 
 # -------------------------------------------------------------
@@ -90,9 +92,9 @@ print("Generated: 02_Feature_Graphic_1024x500.png")
 # 3. Formatted Screenshots (1080x1920)
 # -------------------------------------------------------------
 screenshots = [
-    ("refresh_verify.png", "03_Phone_Screenshot_Adult_Mode_1080x1920.png", "EXECUTIVE CLARITY", "One Current Priority & Mental Battery Tracking"),
-    ("sc_02_kids.png", "04_Phone_Screenshot_Kids_Mode_1080x1920.png", "KIDS ADVENTURE MODE", "Child-Safe Islands & Tactile Talk Board"),
-    ("cyan_dashboard.png", "05_Phone_Screenshot_Sensory_Shield_1080x1920.png", "SENSORY SHIELD", "One-Tap Emergency Sanctuary & Reading Comfort")
+    (os.path.join(SHOTS, "refresh_verify.png"), "03_Phone_Screenshot_Adult_Mode_1080x1920.png", "EXECUTIVE CLARITY", "One Current Priority & Mental Battery Tracking"),
+    (os.path.join(ROOT, "marketing_launch_kit", "02_Kids_Adventure_Mode.png"), "04_Phone_Screenshot_Kids_Mode_1080x1920.png", "KIDS ADVENTURE MODE", "Child-Safe Islands & Tactile Talk Board"),
+    (os.path.join(SHOTS, "cyan_dashboard.png"), "05_Phone_Screenshot_Sensory_Shield_1080x1920.png", "SENSORY SHIELD", "One-Tap Emergency Sanctuary & Reading Comfort")
 ]
 
 for src_name, out_name, header, sub in screenshots:
