@@ -107,6 +107,7 @@
                 <a href="#editions" class="hover:text-[#9BC4A0] transition">Collector Editions</a>
                 <a href="#packs" class="hover:text-[#D8B4FE] transition">Sticker Worlds</a>
                 <a href="#platforms" class="hover:text-[#00E5FF] transition">Downloads</a>
+                <a href="#beta" class="hover:text-[#A855F7] transition">Join the Beta</a>
                 <a href="https://charitys411world.itch.io" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full bg-cyan-500/15 text-[#38BDF8] neon-border hover:bg-cyan-500/25 transition">
                     itch.io Studio →
                 </a>
@@ -156,7 +157,7 @@
                 </div>
 
                 <div class="glass p-5 rounded-2xl purple-border flex flex-col justify-between">
-                    <a href="https://play.google.com/apps/testing/com.neuroos.app" target="_blank" rel="noopener noreferrer" class="bg-[#A855F7] hover:bg-[#B568F8] text-black px-5 py-3.5 rounded-xl font-black text-base text-center shadow-[0_0_20px_rgba(168,85,247,0.4)] transition block">
+                    <a href="#beta" class="bg-[#A855F7] hover:bg-[#B568F8] text-black px-5 py-3.5 rounded-xl font-black text-base text-center shadow-[0_0_20px_rgba(168,85,247,0.4)] transition block">
                         ▶ Join Google Play Beta
                     </a>
                     <p class="text-xs text-slate-400 mt-3 text-center">
@@ -666,7 +667,7 @@
                     </p>
                 </div>
                 <div class="pt-2">
-                    <a href="https://play.google.com/apps/testing/com.neuroos.app" target="_blank" rel="noopener noreferrer" class="block text-center bg-[#A855F7] hover:bg-[#B568F8] text-black font-black py-3 rounded-xl text-sm transition">
+                    <a href="#beta" class="block text-center bg-[#A855F7] hover:bg-[#B568F8] text-black font-black py-3 rounded-xl text-sm transition">
                         ▶ Join Google Play Beta →
                     </a>
                 </div>
@@ -710,22 +711,60 @@
         </div>
     </section>
 
-    <!-- 14-Day Beta Testing Commitment -->
-    <section class="py-16 px-6 max-w-4xl mx-auto">
-        <div class="glass p-8 md:p-12 rounded-3xl purple-border text-center space-y-6">
-            <span class="bg-[#A855F7] text-black text-xs font-black px-4 py-1.5 rounded-full uppercase tracking-wider inline-block">
-                Help Us Launch on Google Play
-            </span>
-            <h2 class="text-3xl font-black text-white">Join the Beta Tester Team</h2>
-            <p class="text-slate-300 max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
-                Send your Google Play email below to join our testing group and get <strong>free full access</strong> during testing!
-            </p>
-            <form action="mailto:charitys411world@gmail.com" method="post" enctype="text/plain" class="max-w-xl mx-auto flex flex-col sm:flex-row gap-3 pt-2">
-                <input type="email" name="Google_Play_Email" required aria-label="Enter your Google Play Gmail" placeholder="Enter your Google Play Gmail..." class="w-full px-5 py-4 rounded-2xl bg-slate-900/90 text-white placeholder-slate-500 border border-slate-700 focus:outline-none focus:border-[#00E5FF] text-sm">
-                <button type="submit" class="bg-[#00E5FF] hover:bg-[#67F2FF] text-[#050811] px-8 py-4 rounded-2xl font-black text-sm transition flex-shrink-0 shadow-[0_0_15px_rgba(0,229,255,0.4)]">
-                    Register as Tester
-                </button>
-            </form>
+    <!-- Join the Beta: 2-step Google Play closed testing -->
+    <section id="beta" class="py-16 px-6 max-w-4xl mx-auto scroll-mt-24">
+        <div class="glass p-8 md:p-12 rounded-3xl purple-border space-y-8">
+            <div class="text-center space-y-4">
+                <span class="bg-[#A855F7] text-black text-xs font-black px-4 py-1.5 rounded-full uppercase tracking-wider inline-block">
+                    Help Us Launch on Google Play
+                </span>
+                <h2 class="text-3xl font-black text-white">Join the Beta</h2>
+                <p class="text-slate-300 max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
+                    Get <strong>free full access</strong> to NeuroOS on Android while we test. It takes two quick steps.
+                </p>
+            </div>
+
+            <ol class="grid grid-cols-1 md:grid-cols-2 gap-5 list-none p-0">
+                <li class="glass rounded-2xl neon-border p-6 flex flex-col gap-4">
+                    <div class="flex items-center gap-3">
+                        <span class="w-10 h-10 rounded-full bg-[#00E5FF] text-[#050811] font-black text-lg flex items-center justify-center flex-shrink-0" aria-hidden="true">1</span>
+                        <h3 class="text-lg font-black text-white">Join the group</h3>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed flex-grow">
+                        Join our free Google Group. Being in the group is what lets Google Play show you the beta.
+                        Sign in with the Google account you use on your Android phone, then tap <strong>Join group</strong>.
+                    </p>
+                    <a href="https://groups.google.com/g/neuroosbetatesters" target="_blank" rel="noopener noreferrer" class="btn-primary block text-center px-5 py-3.5 rounded-xl font-black text-base">
+                        Step 1: Join the group →
+                    </a>
+                    <p class="text-xs text-slate-400 text-center break-all">NeuroOSBetaTesters@googlegroups.com</p>
+                </li>
+
+                <li class="glass rounded-2xl purple-border p-6 flex flex-col gap-4">
+                    <div class="flex items-center gap-3">
+                        <span class="w-10 h-10 rounded-full bg-[#A855F7] text-black font-black text-lg flex items-center justify-center flex-shrink-0" aria-hidden="true">2</span>
+                        <h3 class="text-lg font-black text-white">Become a tester</h3>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed flex-grow">
+                        Open the Google Play testing page and tap <strong>Become a tester</strong>.
+                        Then tap the link on that page to download NeuroOS from Google Play.
+                    </p>
+                    <a href="https://play.google.com/apps/testing/com.neuroos.app" target="_blank" rel="noopener noreferrer" class="block text-center bg-[#A855F7] hover:bg-[#B568F8] text-black px-5 py-3.5 rounded-xl font-black text-base shadow-[0_0_20px_rgba(168,85,247,0.4)] transition">
+                        Step 2: Become a tester →
+                    </a>
+                    <p class="text-xs text-slate-400 text-center">If it says the app isn't available, finish Step 1 first, then wait a few minutes and try again.</p>
+                </li>
+            </ol>
+
+            <div class="rounded-2xl border border-slate-700 bg-slate-900/60 p-5 md:p-6">
+                <h3 class="text-base font-black text-[#F6C453] mb-3">Good to know</h3>
+                <ul class="space-y-2.5 text-sm text-slate-300 leading-relaxed">
+                    <li>📱 You need an <strong>Android phone or tablet</strong>. (iPhone isn't supported yet.)</li>
+                    <li>🔑 Use the <strong>same Google account</strong> for Step 1 and Step 2, and make sure it's the account signed in to Google Play on your phone.</li>
+                    <li>📅 Please <strong>keep the app installed for 14 days</strong> and open it a few times during that time. Google needs this before NeuroOS can launch for everyone.</li>
+                    <li>💬 Found a bug or have an idea? Email <a href="mailto:charitys411world@gmail.com?subject=NeuroOS%20Beta%20Feedback" class="text-[#00E5FF] font-bold hover:underline">charitys411world@gmail.com</a></li>
+                </ul>
+            </div>
         </div>
     </section>
 
